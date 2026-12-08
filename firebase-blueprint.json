@@ -200,6 +200,39 @@
         "uid",
         "email"
       ]
+    },
+    "DisasterReport": {
+      "title": "DisasterReport",
+      "description": "Laporan kebencanaan untuk kementerian beserta dampak dan bantuan yang disalurkan",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "jenisBencana": { "type": "string" },
+        "kategoriBencana": { "type": "string" },
+        "tanggalKejadian": { "type": "string" },
+        "jamKejadian": { "type": "string" },
+        "waktuKejadian": { "type": "string" },
+        "kecamatan": { "type": "string" },
+        "desa": { "type": "string" },
+        "sumberLaporan": { "type": "string" },
+        "catatanKejadian": { "type": "string" },
+        "kronologiKejadian": { "type": "string" },
+        "dampakBencana": { "type": "array" },
+        "upaya1": { "type": "string" },
+        "upaya2": { "type": "string" },
+        "upaya3": { "type": "string" },
+        "outboundIds": { "type": "array" },
+        "dokumentasi": { "type": "array" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": [
+        "id",
+        "jenisBencana",
+        "tanggalKejadian",
+        "kecamatan",
+        "desa"
+      ]
     }
   },
   "firestore": {
@@ -214,6 +247,10 @@
     "outbound/{id}": {
       "schema": "OutboundTransaction",
       "description": "Log transaksi barang keluar"
+    },
+    "disaster_reports/{id}": {
+      "schema": "DisasterReport",
+      "description": "Pelaporan kebencanaan dan dampaknya"
     },
     "documents/{id}": {
       "schema": "ArchiveDocument",

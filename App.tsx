@@ -32,7 +32,8 @@ import {
   Sparkles,
   LayoutGrid,
   ChevronDown,
-  DoorOpen
+  DoorOpen,
+  AlertTriangle
 } from 'lucide-react';
 
 import { initializeApp, getApp, getApps } from 'firebase/app';
@@ -53,8 +54,9 @@ import LaporanBlora from './pages/LaporanBlora';
 import Dokumen from './pages/Dokumen';
 import RekapIndikator from './pages/RekapIndikator';
 import ScanAmbilBarang from './pages/ScanAmbilBarang';
+import PelaporanBencana from './pages/PelaporanBencana';
 
-import { Product, InboundEntry, OutboundTransaction, AppSettings, formatIndoDate, ArchiveDocument } from './types';
+import { Product, InboundEntry, OutboundTransaction, AppSettings, formatIndoDate, ArchiveDocument, DisasterReport } from './types';
 import { saveStateToIDB, getStateFromIDB } from './utils/idb';
 
 // Initialize Firebase singleton at module-scope
@@ -117,6 +119,8 @@ interface InventoryContextType {
   setInbound: (data: InboundEntry[] | ((prev: InboundEntry[]) => InboundEntry[])) => void;
   outbound: OutboundTransaction[];
   setOutbound: (data: OutboundTransaction[] | ((prev: OutboundTransaction[]) => OutboundTransaction[])) => void;
+  disasterReports: DisasterReport[];
+  setDisasterReports: (data: DisasterReport[] | ((prev: DisasterReport[]) => DisasterReport[])) => void;
   documents: ArchiveDocument[];
   setDocuments: (data: ArchiveDocument[] | ((prev: ArchiveDocument[]) => ArchiveDocument[])) => void;
   settings: AppSettings;
@@ -166,6 +170,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     { name: 'Dashboard', fullName: 'Dashboard Monitoring', path: '/dashboard', icon: <LayoutDashboard size={21} />, key: 'dashboard' },
     { name: 'Database', fullName: 'Database Barang', path: '/dashboard/database', icon: <Database size={21} />, key: 'database' },
     { name: 'Masuk', fullName: 'Barang Masuk', path: '/dashboard/masuk', icon: <ArrowDownCircle size={21} />, key: 'masuk' },
+    { name: 'Pelaporan Bencana', fullName: 'Pelaporan Bencana', path: '/dashboard/pelaporan-bencana', icon: <AlertTriangle size={21} />, key: 'pelaporan_bencana' },
     { name: 'Keluar', fullName: 'Barang Keluar', path: '/dashboard/keluar', icon: <ArrowUpCircle size={21} />, key: 'keluar' },
     { name: 'Berita Acara', fullName: 'Berita Acara', path: '/dashboard/berita-acara', icon: <FileText size={21} />, key: 'berita_acara' },
     { name: 'Stok', fullName: 'Stok Barang', path: '/dashboard/stok', icon: <BarChart3 size={21} />, key: 'stok' },
@@ -838,6 +843,14 @@ const App: React.FC = () => {
       return [];
     }
   });
+  const [disasterReports, setDisasterReportsState] = useState<DisasterReport[]>(() => {
+    try {
+      const saved = localStorage.getItem('inv_disaster_reports');
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
 
   const [isCloudConnected, setIsCloudConnected] = useState(false);
   const [isRescuing, setIsRescuing] = useState(false);
@@ -886,11 +899,13 @@ const App: React.FC = () => {
   const inboundRef = useRef(inbound);
   const outboundRef = useRef(outbound);
   const documentsRef = useRef(documents);
+  const disasterReportsRef = useRef(disasterReports);
   const settingsRef = useRef(settings);
   useEffect(() => { productsRef.current = products; }, [products]);
   useEffect(() => { inboundRef.current = inbound; }, [inbound]);
   useEffect(() => { outboundRef.current = outbound; }, [outbound]);
   useEffect(() => { documentsRef.current = documents; }, [documents]);
+  useEffect(() => { disasterReportsRef.current = disasterReports; }, [disasterReports]);
   useEffect(() => { settingsRef.current = settings; }, [settings]);
 
   const isRemoteChange = useRef(false);
@@ -922,6 +937,7 @@ const App: React.FC = () => {
         dashboard: { view: true },
         database: { view: true, add: true, edit: true, delete: true },
         masuk: { view: true, add: true, edit: true, delete: true },
+        pelaporan_bencana: { view: true, add: true, edit: true, delete: true },
         keluar: { view: true, add: true, edit: true, delete: true },
         berita_acara: { view: true, add: true, edit: true, delete: true },
         stok: { view: true },
@@ -1019,6 +1035,7 @@ const App: React.FC = () => {
             dashboard: { view: true },
             database: { view: false, add: false, edit: false, delete: false },
             masuk: { view: false, add: false, edit: false, delete: false },
+            pelaporan_bencana: { view: false, add: false, edit: false, delete: false },
             keluar: { view: false, add: false, edit: false, delete: false },
             berita_acara: { view: false, add: false, edit: false, delete: false },
             stok: { view: true },
@@ -1033,6 +1050,7 @@ const App: React.FC = () => {
             dashboard: { view: true },
             database: { view: true, add: true, edit: true, delete: true },
             masuk: { view: true, add: true, edit: true, delete: true },
+            pelaporan_bencana: { view: true, add: true, edit: true, delete: true },
             keluar: { view: true, add: true, edit: true, delete: true },
             berita_acara: { view: true, add: true, edit: true, delete: true },
             stok: { view: true },
@@ -1085,6 +1103,10 @@ const App: React.FC = () => {
         const cachedDocuments = await getStateFromIDB('inv_documents');
         if (cachedDocuments && Array.isArray(cachedDocuments)) {
           setDocumentsState(cachedDocuments);
+        }
+        const cachedDisasterReports = await getStateFromIDB('inv_disaster_reports');
+        if (cachedDisasterReports && Array.isArray(cachedDisasterReports)) {
+          setDisasterReportsState(cachedDisasterReports);
         }
       } catch (err) {
         console.error('Failed to load cache from IndexedDB on startup:', err);
@@ -1157,7 +1179,10 @@ const App: React.FC = () => {
         unsubs.push(syncCol('products', productsRef, setProductsState));
         unsubs.push(syncCol('inbound', inboundRef, setInboundState));
         unsubs.push(syncCol('outbound', outboundRef, setOutboundState));
-        unsubs.push(syncCol('documents', documentsRef, setDocumentsState));
+        if (user) {
+          unsubs.push(syncCol('documents', documentsRef, setDocumentsState));
+          unsubs.push(syncCol('disaster_reports', disasterReportsRef, setDisasterReportsState));
+        }
 
         // Sync global app settings / profile branding document
         const unsubSettings = onSnapshot(doc(db, 'config', 'app_settings'), (snap) => {
@@ -1292,6 +1317,19 @@ const App: React.FC = () => {
     updateCloud('documents', val, deleted);
   };
 
+  const setDisasterReports = (newData: any) => {
+    const val = typeof newData === 'function' ? newData(disasterReports) : newData;
+    const deleted = disasterReports.find(d => !val.some((v: any) => v.id === d.id));
+    setDisasterReportsState(val);
+    try {
+      localStorage.setItem('inv_disaster_reports', JSON.stringify(val));
+    } catch (e) {
+      console.warn('localStorage quota exceeded for disasterReports', e);
+    }
+    saveStateToIDB('inv_disaster_reports', val).catch(err => console.error(err));
+    updateCloud('disaster_reports', val, deleted);
+  };
+
   const calculateStock = (productId: string) => {
     const totalIn = inbound.filter(i => i.productId === productId).reduce((acc, i) => acc + (i.jumlah || 0), 0);
     const totalOut = outbound.reduce((acc, tx) => acc + (tx.items?.find(i => i.productId === productId)?.jumlah || 0), 0);
@@ -1344,6 +1382,7 @@ const RestrictedAccess: React.FC<{ user: any; logout: () => void }> = ({ user, l
       { key: 'dashboard', path: '/dashboard' },
       { key: 'database', path: '/dashboard/database' },
       { key: 'masuk', path: '/dashboard/masuk' },
+      { key: 'pelaporan_bencana', path: '/dashboard/pelaporan-bencana' },
       { key: 'keluar', path: '/dashboard/keluar' },
       { key: 'berita_acara', path: '/dashboard/berita-acara' },
       { key: 'stok', path: '/dashboard/stok' },
@@ -1358,7 +1397,7 @@ const RestrictedAccess: React.FC<{ user: any; logout: () => void }> = ({ user, l
   };
 
   return (
-    <InventoryContext.Provider value={{ products, setProducts, inbound, setInbound, outbound, setOutbound, documents, setDocuments, settings, setSettings, selectedYear, setSelectedYear, calculateStock, isCloudConnected, isRescuing, toggleTheme, syncError, storage: storageState, user, logout, loginWithGoogle, userPermissions, hasPermission }}>
+    <InventoryContext.Provider value={{ products, setProducts, inbound, setInbound, outbound, setOutbound, disasterReports, setDisasterReports, documents, setDocuments, settings, setSettings, selectedYear, setSelectedYear, calculateStock, isCloudConnected, isRescuing, toggleTheme, syncError, storage: storageState, user, logout, loginWithGoogle, userPermissions, hasPermission }}>
       <HashRouter>
         <Routes>
           {/* Link Khusus Barcode Pintu Gudang (Ambil Barang) - TIDAK PERLU LOGIN GOOGLE */}
@@ -1377,6 +1416,7 @@ const RestrictedAccess: React.FC<{ user: any; logout: () => void }> = ({ user, l
                   <Route path="/dashboard" element={hasPermission('dashboard', 'view') ? <Dashboard /> : <Navigate to={getFirstAllowedRoute()} replace />} />
                   <Route path="/dashboard/database" element={hasPermission('database', 'view') ? <DatabaseBarang /> : <Navigate to={getFirstAllowedRoute()} replace />} />
                   <Route path="/dashboard/masuk" element={hasPermission('masuk', 'view') ? <BarangMasuk /> : <Navigate to={getFirstAllowedRoute()} replace />} />
+                  <Route path="/dashboard/pelaporan-bencana" element={hasPermission('pelaporan_bencana', 'view') ? <PelaporanBencana /> : <Navigate to={getFirstAllowedRoute()} replace />} />
                   <Route path="/dashboard/keluar" element={hasPermission('keluar', 'view') ? <BarangKeluar /> : <Navigate to={getFirstAllowedRoute()} replace />} />
                   <Route path="/dashboard/berita-acara" element={hasPermission('berita_acara', 'view') ? <CetakBeritaAcara /> : <Navigate to={getFirstAllowedRoute()} replace />} />
                   <Route path="/dashboard/stok" element={hasPermission('stok', 'view') ? <StokBarang /> : <Navigate to={getFirstAllowedRoute()} replace />} />

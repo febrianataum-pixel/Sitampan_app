@@ -43,8 +43,9 @@ const PERMISSION_MODULES = [
   { key: 'dashboard', name: 'Dashboard Utama', actions: ['view'] },
   { key: 'database', name: 'Database Barang', actions: ['view', 'add', 'edit', 'delete'] },
   { key: 'masuk', name: 'Barang Masuk', actions: ['view', 'add', 'edit', 'delete'] },
+  { key: 'pelaporan_bencana', name: 'Pelaporan Bencana', actions: ['view', 'add', 'edit', 'delete'] },
   { key: 'keluar', name: 'Barang Keluar', actions: ['view', 'add', 'edit', 'delete'] },
-  { key: 'berita_acara', name: 'Berita Acara (BAST)', actions: ['view', 'add', 'edit', 'delete'] },
+  { key: 'berita_acara', name: 'Berita Acara & Laporan', actions: ['view', 'add', 'edit', 'delete'] },
   { key: 'stok', name: 'Stok Barang', actions: ['view'] },
   { key: 'laporan', name: 'Peta Sebaran Laporan', actions: ['view'] },
   { key: 'dokumen', name: 'Arsip Dokumen', actions: ['view', 'add', 'edit', 'delete'] },
@@ -61,6 +62,8 @@ const Profile: React.FC = () => {
     setInbound, 
     outbound, 
     setOutbound, 
+    disasterReports,
+    setDisasterReports,
     documents, 
     setDocuments, 
     settings, 
@@ -105,6 +108,7 @@ const Profile: React.FC = () => {
     products: true,
     inbound: true,
     outbound: true,
+    disasterReports: true,
     documents: true,
     settings: true
   });
@@ -137,6 +141,7 @@ const Profile: React.FC = () => {
             dashboard: { view: true },
             database: { view: cleanEmail === 'febridesain19@gmail.com' || cleanEmail === 'febrianataum@gmail.com' },
             masuk: { view: cleanEmail === 'febridesain19@gmail.com' || cleanEmail === 'febrianataum@gmail.com' },
+            pelaporan_bencana: { view: cleanEmail === 'febridesain19@gmail.com' || cleanEmail === 'febrianataum@gmail.com' },
             keluar: { view: cleanEmail === 'febridesain19@gmail.com' || cleanEmail === 'febrianataum@gmail.com' },
             berita_acara: { view: cleanEmail === 'febridesain19@gmail.com' || cleanEmail === 'febrianataum@gmail.com' },
             stok: { view: true },
@@ -225,6 +230,7 @@ const Profile: React.FC = () => {
         dashboard: { view: true },
         database: { view: false, add: false, edit: false, delete: false },
         masuk: { view: false, add: false, edit: false, delete: false },
+        pelaporan_bencana: { view: false, add: false, edit: false, delete: false },
         keluar: { view: false, add: false, edit: false, delete: false },
         berita_acara: { view: false, add: false, edit: false, delete: false },
         stok: { view: true },
@@ -574,6 +580,7 @@ const Profile: React.FC = () => {
           totalProducts: products.length,
           totalInbound: inbound.length,
           totalOutbound: outbound.length,
+          totalDisasterReports: disasterReports.length,
           totalDocuments: documents.length,
           hasSettings: true
         },
@@ -581,6 +588,7 @@ const Profile: React.FC = () => {
           products: products || [],
           inbound: inbound || [],
           outbound: outbound || [],
+          disasterReports: disasterReports || [],
           documents: documents || [],
           settings: settings || {}
         }
@@ -634,10 +642,11 @@ const Profile: React.FC = () => {
         const hasProducts = Array.isArray(dataPayload.products);
         const hasInbound = Array.isArray(dataPayload.inbound);
         const hasOutbound = Array.isArray(dataPayload.outbound);
+        const hasDisasterReports = Array.isArray(dataPayload.disasterReports);
         const hasDocuments = Array.isArray(dataPayload.documents);
         const hasSettings = typeof dataPayload.settings === 'object' && dataPayload.settings !== null;
 
-        if (!hasProducts && !hasInbound && !hasOutbound && !hasDocuments && !hasSettings) {
+        if (!hasProducts && !hasInbound && !hasOutbound && !hasDisasterReports && !hasDocuments && !hasSettings) {
           setRestoreError('File JSON ini tidak memuat struktur data cadangan SITAMPAN yang valid (tidak ditemukan data barang, transaksi, dokumen, atau pengaturan).');
           setParsedBackup(null);
           return;
@@ -646,6 +655,7 @@ const Profile: React.FC = () => {
         const productsCount = hasProducts ? dataPayload.products.length : 0;
         const inboundCount = hasInbound ? dataPayload.inbound.length : 0;
         const outboundCount = hasOutbound ? dataPayload.outbound.length : 0;
+        const disasterReportsCount = hasDisasterReports ? dataPayload.disasterReports.length : 0;
         const documentsCount = hasDocuments ? dataPayload.documents.length : 0;
 
         setParsedBackup({
@@ -660,6 +670,7 @@ const Profile: React.FC = () => {
             products: productsCount,
             inbound: inboundCount,
             outbound: outboundCount,
+            disasterReports: disasterReportsCount,
             documents: documentsCount,
             hasSettings
           }
@@ -669,6 +680,7 @@ const Profile: React.FC = () => {
           products: hasProducts && productsCount > 0,
           inbound: hasInbound && inboundCount > 0,
           outbound: hasOutbound && outboundCount > 0,
+          disasterReports: hasDisasterReports && disasterReportsCount > 0,
           documents: hasDocuments && documentsCount > 0,
           settings: hasSettings
         });
@@ -743,6 +755,21 @@ const Profile: React.FC = () => {
             await batch.commit();
           } catch (e) {
             console.error("Cloud batch outbound restore error:", e);
+          }
+        }
+      }
+
+      // 3b. Restore Disaster Reports
+      if (restoreSelections.disasterReports && Array.isArray(payload.disasterReports)) {
+        setDisasterReports(payload.disasterReports);
+        restoredSummary.push(`${payload.disasterReports.length} Pelaporan Bencana`);
+        if (isCloudConnected && user) {
+          try {
+            const batch = writeBatch(db);
+            payload.disasterReports.forEach((dr: any) => batch.set(doc(db, 'disaster_reports', dr.id), dr));
+            await batch.commit();
+          } catch (e) {
+            console.error("Cloud batch disasterReports restore error:", e);
           }
         }
       }
@@ -930,11 +957,33 @@ const Profile: React.FC = () => {
               </div>
             </div>
 
+            {/* Kepala Dinas Sosial (Laporan Kebencanaan Kementerian) */}
+            <div className="pt-6 border-t dark:border-white/5 space-y-6">
+              <div className="border-l-4 border-amber-500 pl-4">
+                <h4 className="text-sm font-black text-slate-900 dark:text-slate-100 uppercase tracking-wider">2. Kepala Dinas Sosial (Laporan Kebencanaan Kementerian)</h4>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400">Penandatangan PDF Laporan Kebencanaan resmi untuk Kementerian Sosial.</p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="space-y-1">
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide ml-1">Nama Kepala Dinas</label>
+                  <input type="text" placeholder="Luluk Kusuma Agung Ariadi, AP" className="w-full bg-slate-100 dark:bg-white/5 border-none rounded-ios px-6 py-3 font-bold text-slate-800 dark:text-slate-200 outline-none shadow-sm placeholder:text-slate-400 dark:placeholder:text-slate-600" value={settings.kadisNama || ''} onChange={(e) => setSettings({ ...settings, kadisNama: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide ml-1">Pangkat / Golongan</label>
+                  <input type="text" placeholder="Pembina Utama Muda" className="w-full bg-slate-100 dark:bg-white/5 border-none rounded-ios px-6 py-3 font-bold text-slate-800 dark:text-slate-200 outline-none shadow-sm placeholder:text-slate-400 dark:placeholder:text-slate-600" value={settings.kadisPangkat || ''} onChange={(e) => setSettings({ ...settings, kadisPangkat: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide ml-1">NIP Kepala Dinas</label>
+                  <input type="text" placeholder="19760817 199511 1 003" className="w-full bg-slate-100 dark:bg-white/5 border-none rounded-ios px-6 py-3 font-bold text-slate-800 dark:text-slate-200 outline-none shadow-sm placeholder:text-slate-400 dark:placeholder:text-slate-600" value={settings.kadisNip || ''} onChange={(e) => setSettings({ ...settings, kadisNip: e.target.value })} />
+                </div>
+              </div>
+            </div>
+
             {/* Petugas Logistik */}
             <div className="pt-6 border-t dark:border-white/5 space-y-6">
               <div className="border-l-4 border-emerald-500 pl-4">
-                <h4 className="text-sm font-black text-slate-900 dark:text-slate-100 uppercase tracking-wider">2. Petugas Logistik (SPPB)</h4>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">Informasi Petugas Logistik yang akan dicetak pada Surat Perintah Pengeluaran Barang (SPPB).</p>
+                <h4 className="text-sm font-black text-slate-900 dark:text-slate-100 uppercase tracking-wider">3. Petugas Logistik</h4>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400">Informasi Petugas Logistik yang bertugas pada gudang logistik kebencanaan.</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-1">
@@ -1174,6 +1223,10 @@ const Profile: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2">
                       <Check size={14} className="text-emerald-500" />
+                      <span>Pelaporan Bencana ({disasterReports.length})</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Check size={14} className="text-emerald-500" />
                       <span>Arsip BAST ({documents.length})</span>
                     </div>
                     <div className="flex items-center gap-2 col-span-2">
@@ -1332,6 +1385,18 @@ const Profile: React.FC = () => {
                             className="rounded accent-emerald-600"
                             checked={restoreSelections.outbound}
                             onChange={(e) => setRestoreSelections({ ...restoreSelections, outbound: e.target.checked })}
+                          />
+                        </label>
+
+                        <label className="flex items-center justify-between p-2 rounded bg-white dark:bg-white/5 border border-slate-100 dark:border-white/5 cursor-pointer hover:bg-slate-100/50">
+                          <span className="font-medium text-slate-700 dark:text-slate-300">
+                            Pelaporan Bencana ({parsedBackup.counts.disasterReports || 0} data)
+                          </span>
+                          <input
+                            type="checkbox"
+                            className="rounded accent-emerald-600"
+                            checked={restoreSelections.disasterReports}
+                            onChange={(e) => setRestoreSelections({ ...restoreSelections, disasterReports: e.target.checked })}
                           />
                         </label>
 

@@ -24,7 +24,10 @@ import {
   Loader2,
   FileText,
   TrendingUp,
-  QrCode
+  QrCode,
+  AlertTriangle,
+  Users,
+  Check
 } from 'lucide-react';
 import { OutboundTransaction, OutboundItem, formatIndoDate, Product, MONTHS } from '../types';
 import { generateReportPDF } from '../services/pdfService';
@@ -33,7 +36,7 @@ import { QrPintuGudangModal } from '../components/QrPintuGudangModal';
 type SortKey = 'tanggal' | 'penerima' | 'alamat';
 
 const BarangKeluar: React.FC = () => {
-  const { products, outbound, setOutbound, calculateStock, settings, hasPermission, selectedYear } = useInventory();
+  const { products, outbound, setOutbound, disasterReports, setDisasterReports, calculateStock, settings, hasPermission, selectedYear } = useInventory();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -66,7 +69,8 @@ const BarangKeluar: React.FC = () => {
       alamat: '',
       jenisBencana: '',
       subJenisBencana: '',
-      keteranganBencana: ''
+      keteranganBencana: '',
+      disasterReportId: ''
     };
   });
 
@@ -84,6 +88,34 @@ const BarangKeluar: React.FC = () => {
       subs: ['Kerusuhan', 'konflik antarkelompok', 'aksi kekerasan yang merusak ketertiban masyarakat', 'lainnya (sebutkan)'] 
     }
   ];
+
+  const mapReportJenisToCategories = (reportJenis?: string) => {
+    const raw = (reportJenis || '').trim();
+    if (!raw) return { jenisBencana: '', subJenisBencana: '', keteranganBencana: '' };
+    const lower = raw.toLowerCase();
+    for (const cat of disasterCategories) {
+      for (const sub of cat.subs) {
+        if (sub !== 'lainnya (sebutkan)' && sub.toLowerCase() === lower) {
+          return { jenisBencana: cat.name, subJenisBencana: sub, keteranganBencana: '' };
+        }
+      }
+      if (cat.name.toLowerCase() === lower) {
+        return { jenisBencana: cat.name, subJenisBencana: '', keteranganBencana: '' };
+      }
+    }
+    if (lower.includes('banjir')) return { jenisBencana: 'Bencana Alam', subJenisBencana: 'Banjir', keteranganBencana: '' };
+    if (lower.includes('angin') || lower.includes('puting')) return { jenisBencana: 'Bencana Alam', subJenisBencana: 'Angin Kencang', keteranganBencana: '' };
+    if (lower.includes('longsor')) return { jenisBencana: 'Bencana Alam', subJenisBencana: 'Tanah Longsor', keteranganBencana: '' };
+    if (lower.includes('gempa')) return { jenisBencana: 'Bencana Alam', subJenisBencana: 'Gempa Bumi', keteranganBencana: '' };
+    if (lower.includes('kebakaran')) return { jenisBencana: 'Bencana Non Alam', subJenisBencana: 'Kebakaran akibat korsleting listrik', keteranganBencana: '' };
+    if (lower.includes('sosial') || lower.includes('terlantar')) {
+      return { jenisBencana: 'Bencana Sosial', subJenisBencana: 'lainnya (sebutkan)', keteranganBencana: raw };
+    }
+    if (lower.includes('non alam')) {
+      return { jenisBencana: 'Bencana Non Alam', subJenisBencana: 'lainnya (sebutkan)', keteranganBencana: raw };
+    }
+    return { jenisBencana: 'Bencana Alam', subJenisBencana: 'lainnya (sebutkan)', keteranganBencana: raw };
+  };
 
   const [items, setItems] = useState<OutboundItem[]>([
     { id: crypto.randomUUID(), productId: '', jumlah: 1 }
@@ -124,13 +156,15 @@ const BarangKeluar: React.FC = () => {
     if (tx) {
       if (!duplicate) setEditingTx(tx);
       else setEditingTx(null);
+      const linkedReport = disasterReports.find(r => r.id === tx.disasterReportId || (r.outboundIds || []).includes(tx.id));
       setGeneralData({ 
         penerima: tx.penerima, 
         tanggal: duplicate ? defaultDate : tx.tanggal, 
         alamat: tx.alamat,
         jenisBencana: tx.jenisBencana || '',
         subJenisBencana: tx.subJenisBencana || '',
-        keteranganBencana: tx.keteranganBencana || ''
+        keteranganBencana: tx.keteranganBencana || '',
+        disasterReportId: duplicate ? '' : (linkedReport?.id || tx.disasterReportId || '')
       });
       setItems((tx.items || []).map(item => ({ ...item, id: crypto.randomUUID() })));
     } else {
@@ -141,7 +175,8 @@ const BarangKeluar: React.FC = () => {
         alamat: '',
         jenisBencana: '',
         subJenisBencana: '',
-        keteranganBencana: ''
+        keteranganBencana: '',
+        disasterReportId: ''
       });
       setItems([{ id: crypto.randomUUID(), productId: '', jumlah: 1 }]);
     }
@@ -246,6 +281,13 @@ const BarangKeluar: React.FC = () => {
   const handleDeleteTx = (id: string) => {
     if (confirm('Hapus transaksi ini? Stok akan disesuaikan kembali.')) {
       setOutbound(prev => prev.filter(tx => tx.id !== id));
+      setDisasterReports(prev =>
+        prev.map(r =>
+          (r.outboundIds || []).includes(id)
+            ? { ...r, outboundIds: (r.outboundIds || []).filter(oid => oid !== id) }
+            : r
+        )
+      );
     }
   };
 
@@ -269,14 +311,34 @@ const BarangKeluar: React.FC = () => {
         return;
       }
     }
+    const txId = editingTx ? editingTx.id : crypto.randomUUID();
+    const { disasterReportId, ...restGeneral } = generalData;
     const newTransaction: OutboundTransaction = {
-      id: editingTx ? editingTx.id : crypto.randomUUID(),
-      ...generalData,
+      id: txId,
+      ...restGeneral,
+      ...(disasterReportId ? { disasterReportId } : {}),
       items: items,
       images: editingTx?.images || []
     };
     if (editingTx) setOutbound(prev => prev.map(o => o.id === editingTx.id ? newTransaction : o));
     else setOutbound(prev => [...prev, newTransaction]);
+
+    // Sync outboundIds on DisasterReport
+    if (disasterReports.length > 0) {
+      setDisasterReports(prev =>
+        prev.map(r => {
+          const hasId = (r.outboundIds || []).includes(txId);
+          if (disasterReportId && r.id === disasterReportId) {
+            return hasId ? r : { ...r, outboundIds: [...(r.outboundIds || []), txId] };
+          }
+          if (hasId && r.id !== disasterReportId) {
+            return { ...r, outboundIds: (r.outboundIds || []).filter(oid => oid !== txId) };
+          }
+          return r;
+        })
+      );
+    }
+
     setIsModalOpen(false);
   };
 
@@ -324,10 +386,10 @@ const BarangKeluar: React.FC = () => {
       const matchBencana = tx.jenisBencana?.toLowerCase().includes(q) || 
                             tx.subJenisBencana?.toLowerCase().includes(q) || 
                             tx.keteranganBencana?.toLowerCase().includes(q);
-      const matchNomorSurat = tx.nomorSurat?.toLowerCase().includes(q);
-      const matchPemberi = tx.namaPemberi?.toLowerCase().includes(q) || 
-                           tx.namaPengemudi?.toLowerCase().includes(q) || 
-                           tx.nomorPolisi?.toLowerCase().includes(q);
+      const matchNomorSurat = (tx as any).nomorSurat?.toLowerCase().includes(q);
+      const matchPemberi = (tx as any).namaPemberi?.toLowerCase().includes(q) || 
+                           (tx as any).namaPengemudi?.toLowerCase().includes(q) || 
+                           (tx as any).nomorPolisi?.toLowerCase().includes(q);
       const matchItems = tx.items?.some(item => {
         const p = products.find(prod => prod.id === item.productId);
         return p?.namaBarang?.toLowerCase().includes(q) || p?.kodeBarang?.toLowerCase().includes(q);
@@ -579,6 +641,11 @@ const BarangKeluar: React.FC = () => {
                         <span className="text-[9px] text-slate-500 dark:text-slate-400 italic truncate max-w-[150px]">
                           {o.subJenisBencana === 'lainnya (sebutkan)' ? o.keteranganBencana : o.subJenisBencana || '-'}
                         </span>
+                        {disasterReports.some(r => r.id === o.disasterReportId || (r.outboundIds || []).includes(o.id)) && (
+                          <span className="text-[9px] font-bold text-blue-600 dark:text-blue-400">
+                            Tertaut Laporan Bencana
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="px-4 sm:px-6 py-4">
@@ -929,10 +996,221 @@ const BarangKeluar: React.FC = () => {
               <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-full text-slate-400"><X size={24}/></button>
             </div>
             <form onSubmit={handleSave} className="flex-1 overflow-y-auto scrollbar-hide p-6 space-y-6">
+              {/* Tarik Data Korban dari Pelaporan Bencana */}
+              {(() => {
+                const availableReports = disasterReports
+                  .filter(r => !selectedYear || (r.tanggalKejadian || '').startsWith(selectedYear) || r.id === generalData.disasterReportId)
+                  .sort((a, b) => (b.tanggalKejadian || '').localeCompare(a.tanggalKejadian || ''));
+                const selectedReport = availableReports.find(r => r.id === generalData.disasterReportId);
+                const victimRows = (selectedReport?.dampakBencana || []).filter(d => d.namaKorban && d.namaKorban.trim());
+                const existingRecipientsForReport = new Set(
+                  outbound
+                    .filter(o =>
+                      (o.disasterReportId === selectedReport?.id || (selectedReport?.outboundIds || []).includes(o.id)) &&
+                      o.id !== editingTx?.id
+                    )
+                    .map(o => (o.penerima || '').trim().toLowerCase())
+                );
+
+                const buildVictimAddress = (wilayah?: string) => {
+                  if (!selectedReport) return generalData.alamat;
+                  const parts = [
+                    wilayah?.trim(),
+                    selectedReport.desa ? `Ds. ${selectedReport.desa}` : '',
+                    selectedReport.kecamatan ? `Kec. ${selectedReport.kecamatan}` : ''
+                  ].filter(Boolean);
+                  return parts.join(', ');
+                };
+
+                return (
+                  <div className="bg-blue-50/80 dark:bg-blue-950/25 border border-blue-200/80 dark:border-blue-800/40 rounded-ios p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle size={15} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                        <div>
+                          <label className="block text-[10px] font-extrabold text-blue-900 dark:text-blue-200 uppercase tracking-wide">
+                            Tarik Nama Korban dari Pelaporan Bencana (Opsional)
+                          </label>
+                          <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                            Pilih laporan bencana untuk menarik daftar nama korban, atau lewati untuk mengetik manual.
+                          </p>
+                        </div>
+                      </div>
+                      {selectedReport && (
+                        <button
+                          type="button"
+                          onClick={() => setGeneralData(prev => ({ ...prev, disasterReportId: '' }))}
+                          className="text-[10px] font-bold text-slate-500 hover:text-rose-600 dark:text-slate-400 cursor-pointer shrink-0"
+                        >
+                          Lepas Tautan
+                        </button>
+                      )}
+                    </div>
+
+                    <select
+                      className="w-full bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800/40 rounded-ios px-3.5 py-2.5 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500/20"
+                      value={generalData.disasterReportId}
+                      onChange={(e) => {
+                        const reportId = e.target.value;
+                        const rep = availableReports.find(r => r.id === reportId);
+                        if (!rep) {
+                          setGeneralData(prev => ({ ...prev, disasterReportId: '' }));
+                          return;
+                        }
+                        const mappedCat = mapReportJenisToCategories(rep.jenisBencana);
+                        const baseAddress = [
+                          rep.desa ? `Ds. ${rep.desa}` : '',
+                          rep.kecamatan ? `Kec. ${rep.kecamatan}` : ''
+                        ].filter(Boolean).join(', ');
+                        const firstVictim = (rep.dampakBencana || []).find(d => d.namaKorban?.trim());
+                        const shouldAutoFillPenerima = !generalData.penerima.trim() && (rep.dampakBencana || []).filter(d => d.namaKorban?.trim()).length === 1;
+                        setGeneralData(prev => ({
+                          ...prev,
+                          disasterReportId: reportId,
+                          penerima: shouldAutoFillPenerima && firstVictim ? firstVictim.namaKorban.trim() : prev.penerima,
+                          alamat: !prev.alamat.trim() || availableReports.some(ar => prev.alamat.includes(ar.desa))
+                            ? (shouldAutoFillPenerima && firstVictim?.wilayah
+                                ? `${firstVictim.wilayah.trim()}, ${baseAddress}`
+                                : baseAddress)
+                            : prev.alamat,
+                          jenisBencana: mappedCat.jenisBencana || prev.jenisBencana,
+                          subJenisBencana: mappedCat.subJenisBencana || prev.subJenisBencana,
+                          keteranganBencana: mappedCat.keteranganBencana
+                        }));
+                      }}
+                    >
+                      <option value="">-- Input Manual (Tidak Tertaut Laporan Bencana) --</option>
+                      {availableReports.map(r => {
+                        const count = (r.dampakBencana || []).filter(d => d.namaKorban?.trim()).length;
+                        return (
+                          <option key={r.id} value={r.id}>
+                            {formatIndoDate(r.tanggalKejadian)} — {r.jenisBencana} — Ds. {r.desa}, Kec. {r.kecamatan} ({count} korban)
+                          </option>
+                        );
+                      })}
+                    </select>
+
+                    {selectedReport && (
+                      <div className="space-y-2 pt-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300 flex items-center gap-1.5">
+                            <Users size={12} /> Daftar Korban dari Laporan ({victimRows.length}):
+                          </span>
+                          {victimRows.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const allNames = victimRows.map(v => v.namaKorban.trim()).join(', ');
+                                setGeneralData(prev => ({
+                                  ...prev,
+                                  penerima: allNames,
+                                  alamat: buildVictimAddress()
+                                }));
+                              }}
+                              className="text-[10px] font-bold text-blue-700 dark:text-blue-300 bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-700/50 px-2.5 py-1 rounded-lg hover:bg-blue-600 hover:text-white transition-all cursor-pointer"
+                            >
+                              Tarik Semua Nama ({victimRows.length})
+                            </button>
+                          )}
+                        </div>
+
+                        {victimRows.length > 0 ? (
+                          <div className="flex flex-wrap gap-2">
+                            {victimRows.map((row) => {
+                              const vName = row.namaKorban.trim();
+                              const isSelectedExact = generalData.penerima.trim().toLowerCase() === vName.toLowerCase();
+                              const isIncluded = generalData.penerima
+                                .split(',')
+                                .map(s => s.trim().toLowerCase())
+                                .includes(vName.toLowerCase());
+                              const alreadyDelivered = existingRecipientsForReport.has(vName.toLowerCase());
+
+                              return (
+                                <div key={row.id} className="inline-flex items-center rounded-xl overflow-hidden border border-blue-200 dark:border-blue-700/50 bg-white dark:bg-slate-900 shadow-xs">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setGeneralData(prev => ({
+                                        ...prev,
+                                        penerima: vName,
+                                        alamat: buildVictimAddress(row.wilayah)
+                                      }));
+                                    }}
+                                    className={`px-3 py-1.5 text-left transition-all flex items-center gap-1.5 cursor-pointer ${
+                                      isSelectedExact
+                                        ? 'bg-blue-600 text-white'
+                                        : isIncluded
+                                          ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-200'
+                                          : 'hover:bg-blue-50 dark:hover:bg-white/5 text-slate-800 dark:text-slate-100'
+                                    }`}
+                                    title="Klik untuk mengisi Nama Penerima & Alamat"
+                                  >
+                                    {isIncluded && <Check size={12} className="shrink-0" />}
+                                    <div>
+                                      <span className="text-xs font-bold block leading-tight">{vName}</span>
+                                      {(row.wilayah || alreadyDelivered) && (
+                                        <span className={`text-[9px] block ${isSelectedExact ? 'text-blue-100' : 'text-slate-400'}`}>
+                                          {row.wilayah ? row.wilayah : ''}
+                                          {row.wilayah && alreadyDelivered ? ' • ' : ''}
+                                          {alreadyDelivered ? 'Sudah disalurkan' : ''}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </button>
+                                  {generalData.penerima.trim() && !isIncluded && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setGeneralData(prev => ({
+                                          ...prev,
+                                          penerima: prev.penerima.trim() ? `${prev.penerima.trim()}, ${vName}` : vName
+                                        }));
+                                      }}
+                                      className="px-2 py-1.5 bg-slate-50 dark:bg-white/5 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-blue-600 dark:text-blue-300 border-l border-blue-200 dark:border-blue-700/50 text-[10px] font-black cursor-pointer"
+                                      title={`Tambahkan "${vName}" ke kolom Penerima`}
+                                    >
+                                      +
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <p className="text-[11px] text-amber-700 dark:text-amber-300 italic">
+                            Belum ada nama korban pada tabel Dampak Bencana di laporan ini. Silakan ketik nama penerima secara manual di bawah.
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide ml-1">Penerima*</label>
-                  <input type="text" required className="w-full bg-ios-secondary-light dark:bg-ios-secondary-dark border border-slate-200 dark:border-white/5 rounded-ios px-4 py-2.5 font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-2 focus:ring-ios-blue-light/20 dark:focus:ring-ios-blue-dark/20" value={generalData.penerima} onChange={(e) => setGeneralData({...generalData, penerima: e.target.value})} />
+                  <div className="flex items-center justify-between ml-1">
+                    <label className="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
+                      Penerima* (Tarik dari Laporan atau Ketik Manual)
+                    </label>
+                    {generalData.penerima && (
+                      <button
+                        type="button"
+                        onClick={() => setGeneralData(prev => ({ ...prev, penerima: '' }))}
+                        className="text-[9px] font-bold text-slate-400 hover:text-rose-500 cursor-pointer"
+                      >
+                        Kosongkan
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Pilih korban di atas atau ketik nama penerima manual..."
+                    className="w-full bg-ios-secondary-light dark:bg-ios-secondary-dark border border-slate-200 dark:border-white/5 rounded-ios px-4 py-2.5 font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-2 focus:ring-ios-blue-light/20 dark:focus:ring-ios-blue-dark/20"
+                    value={generalData.penerima}
+                    onChange={(e) => setGeneralData({...generalData, penerima: e.target.value})}
+                  />
                 </div>
                 <div className="space-y-1">
                   <label className="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide ml-1">Tanggal</label>

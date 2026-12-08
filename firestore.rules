@@ -34,6 +34,13 @@ service cloud.firestore {
       allow update, delete: if isSignedIn() && isValidId(id);
     }
 
+    // Disaster reports collection rules
+    match /disaster_reports/{id} {
+      allow get: if isSignedIn() && isValidId(id);
+      allow list: if isSignedIn();
+      allow write: if isSignedIn() && isValidId(id);
+    }
+
     // Documents collection rules
     match /documents/{id} {
       allow get: if isSignedIn() && isValidId(id);

@@ -23,6 +23,38 @@ export interface OutboundItem {
   jumlah: number;
 }
 
+export interface DisasterImpactRow {
+  id: string;
+  wilayah: string;
+  namaKorban: string;
+  jumlahWargaTerdampak: number;
+  jumlahRumahTerdampak: number;
+  korbanLuka: number;
+  korbanMD: number;
+}
+
+export interface DisasterReport {
+  id: string;
+  jenisBencana: string;
+  kategoriBencana?: string;
+  tanggalKejadian: string;
+  jamKejadian?: string;
+  waktuKejadian: string;
+  kecamatan: string;
+  desa: string;
+  sumberLaporan: string;
+  catatanKejadian: string;
+  kronologiKejadian: string;
+  dampakBencana: DisasterImpactRow[];
+  upaya1?: string;
+  upaya2?: string;
+  upaya3?: string;
+  outboundIds: string[];
+  dokumentasi?: string[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface OutboundTransaction {
   id: string;
   penerima: string;
@@ -31,6 +63,7 @@ export interface OutboundTransaction {
   jenisBencana?: string;
   subJenisBencana?: string;
   keteranganBencana?: string;
+  disasterReportId?: string;
   items: OutboundItem[];
   images?: string[];
 }
@@ -47,12 +80,18 @@ export interface AppSettings {
   warehouseName: string;
   baTemplate?: string;
   sppbTemplate?: string;
+  laporanBencanaTemplate?: string;
   theme?: 'light' | 'dark';
   // Kepala Bidang Sosial
   kabidNama?: string;
   kabidNip?: string;
   kabidJabatan?: string;
   kabidInstansi?: string;
+  // Kepala Dinas Sosial (Laporan Kebencanaan Kementerian)
+  kadisNama?: string;
+  kadisPangkat?: string;
+  kadisNip?: string;
+  kadisJabatan?: string;
   // Petugas Logistik
   petugasNama?: string;
   petugasNip?: string;
