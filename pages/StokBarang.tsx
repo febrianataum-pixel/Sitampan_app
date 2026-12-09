@@ -117,27 +117,27 @@ const StokBarang: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* Header Halaman */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="hidden md:block">
           <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Stok Barang</h2>
           <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">
             Monitoring ketersediaan stok logistik aktif dan arsip stok barang habis.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 sm:flex gap-2 w-full md:w-auto">
           <button 
             onClick={handleExportPDF} 
-            className="bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 text-red-700 dark:text-red-400 px-4 sm:px-5 py-2 rounded-ios flex items-center gap-2 font-bold shadow-sm hover:bg-red-100 transition-all active:scale-95 text-xs cursor-pointer"
+            className="bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 text-red-700 dark:text-red-400 px-3 sm:px-5 py-2.5 md:py-2 rounded-ios flex items-center justify-center gap-1.5 font-bold shadow-sm hover:bg-red-100 transition-all active:scale-95 text-xs cursor-pointer min-h-[40px]"
           >
-            <FileText size={18}/> Export PDF {activeTab === 'stok' ? '(Stok)' : '(Arsip)'}
+            <FileText size={16}/> <span>PDF {activeTab === 'stok' ? '(Stok)' : '(Arsip)'}</span>
           </button>
           <button 
             onClick={handleExportCSV} 
-            className="bg-ios-secondary-light dark:bg-ios-secondary-dark border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 px-4 sm:px-5 py-2 rounded-ios flex items-center gap-2 font-bold shadow-sm hover:bg-slate-50 transition-all active:scale-95 text-xs cursor-pointer"
+            className="bg-ios-secondary-light dark:bg-ios-secondary-dark border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 px-3 sm:px-5 py-2.5 md:py-2 rounded-ios flex items-center justify-center gap-1.5 font-bold shadow-sm hover:bg-slate-50 transition-all active:scale-95 text-xs cursor-pointer min-h-[40px]"
           >
-            <Download size={18}/> Export CSV
+            <Download size={16}/> <span>Export CSV</span>
           </button>
         </div>
       </div>

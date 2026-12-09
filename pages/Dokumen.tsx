@@ -372,10 +372,10 @@ const Dokumen: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 pb-20">
+    <div className="space-y-4 md:space-y-6 animate-in fade-in duration-500 pb-6 md:pb-20">
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 md:gap-4">
+        <div className="hidden md:block">
           <div className="flex items-center gap-2 mb-1">
             <div className="p-1.5 bg-ios-blue-light dark:bg-ios-blue-dark text-white rounded-lg shadow-sm">
               <Archive size={16}/>
@@ -384,20 +384,20 @@ const Dokumen: React.FC = () => {
           </div>
           <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">Penyimpanan dokumen digital dan laporan resmi.</p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+        <div className="grid grid-cols-2 sm:flex gap-2 w-full md:w-auto">
           {googleTokens ? (
             <button 
               onClick={disconnectGoogleDrive}
-              className="px-4 py-2.5 rounded-ios border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-900/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-2 font-bold text-[10px] uppercase tracking-widest active:scale-95 transition-all"
+              className="px-3 sm:px-4 py-2.5 rounded-ios border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-900/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1.5 font-bold text-[10px] uppercase tracking-wider active:scale-95 transition-all min-h-[40px]"
             >
-              <Cloud size={16}/> Google Drive Aktif
+              <Cloud size={15}/> <span>Drive Aktif</span>
             </button>
           ) : (
             <button 
               onClick={connectGoogleDrive}
-              className="px-4 py-2.5 rounded-ios border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-600 dark:text-slate-400 flex items-center justify-center gap-2 font-bold text-[10px] uppercase tracking-widest active:scale-95 transition-all hover:bg-slate-50 dark:hover:bg-white/10"
+              className="px-3 sm:px-4 py-2.5 rounded-ios border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1.5 font-bold text-[10px] uppercase tracking-wider active:scale-95 transition-all hover:bg-slate-50 dark:hover:bg-white/10 min-h-[40px]"
             >
-              <CloudOff size={16}/> Hubungkan Drive
+              <CloudOff size={15}/> <span>Hubungkan Drive</span>
             </button>
           )}
           {hasPermission('dokumen', 'add') && (
@@ -415,9 +415,9 @@ const Dokumen: React.FC = () => {
                 }); 
                 setIsModalOpen(true); 
               }}
-              className="bg-ios-blue-light dark:bg-ios-blue-dark text-white px-6 py-2.5 rounded-ios flex items-center justify-center gap-2 font-bold shadow-sm active:scale-95 transition-all text-[10px] uppercase tracking-widest"
+              className="bg-ios-blue-light dark:bg-ios-blue-dark text-white px-3 sm:px-6 py-2.5 rounded-ios flex items-center justify-center gap-1.5 font-bold shadow-sm active:scale-95 transition-all text-[10px] uppercase tracking-wider min-h-[40px]"
             >
-              <Plus size={18}/> Tambah Dokumen
+              <Plus size={16}/> <span>Tambah Dokumen</span>
             </button>
           )}
         </div>

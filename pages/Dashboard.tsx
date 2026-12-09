@@ -1,5 +1,6 @@
 
 import React, { useMemo, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useInventory } from '../App';
 import { 
   ResponsiveContainer, 
@@ -16,6 +17,7 @@ import {
   Package, 
   ArrowDownCircle, 
   ArrowUpCircle, 
+  ArrowUpRight,
   AlertOctagon,
   BarChart3,
   MapPin,
@@ -31,7 +33,8 @@ import {
   Calendar,
   Activity,
   Search,
-  Sparkles
+  Sparkles,
+  CheckCircle2
 } from 'lucide-react';
 import { formatIndoDate } from '../types';
 
@@ -134,10 +137,42 @@ const Dashboard: React.FC = () => {
     const totalStokRp = products.reduce((acc, p) => acc + (calculateStock(p.id) * (p.harga || 0)), 0);
 
     return [
-      { label: 'Jenis Logistik', value: jenisLogistik, subValue: 'Varian Terdaftar', icon: <Package size={18}/>, color: 'blue' },
-      { label: 'Total Unit Masuk', value: totalMasuk, subValue: `Rp ${totalMasukRp.toLocaleString('id-ID')}`, icon: <ArrowDownCircle size={18}/>, color: 'emerald' },
-      { label: 'Total Unit Keluar', value: totalKeluar, subValue: `Rp ${totalKeluarRp.toLocaleString('id-ID')}`, icon: <ArrowUpCircle size={18}/>, color: 'orange' },
-      { label: 'Saldo Akhir', value: totalSisaBarang, subValue: `Rp ${totalStokRp.toLocaleString('id-ID')}`, icon: <TrendingUp size={18}/>, color: 'indigo' },
+      {
+        label: 'Jenis Logistik',
+        value: jenisLogistik,
+        subValue: 'Varian Terdaftar',
+        icon: <Package size={18} />,
+        iconWrap: 'bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-100 dark:border-blue-500/25',
+        deltaColor: 'text-blue-600 dark:text-blue-400',
+        glow: 'from-blue-600/10 to-transparent'
+      },
+      {
+        label: 'Total Unit Masuk',
+        value: totalMasuk,
+        subValue: `Rp ${totalMasukRp.toLocaleString('id-ID')}`,
+        icon: <ArrowDownCircle size={18} />,
+        iconWrap: 'bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-100 dark:border-sky-500/25',
+        deltaColor: 'text-sky-600 dark:text-sky-400',
+        glow: 'from-sky-500/10 to-transparent'
+      },
+      {
+        label: 'Total Unit Keluar',
+        value: totalKeluar,
+        subValue: `Rp ${totalKeluarRp.toLocaleString('id-ID')}`,
+        icon: <ArrowUpCircle size={18} />,
+        iconWrap: 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-100 dark:border-indigo-500/25',
+        deltaColor: 'text-indigo-600 dark:text-indigo-400',
+        glow: 'from-indigo-500/10 to-transparent'
+      },
+      {
+        label: 'Saldo Akhir',
+        value: totalSisaBarang,
+        subValue: `Rp ${totalStokRp.toLocaleString('id-ID')}`,
+        icon: <TrendingUp size={18} />,
+        iconWrap: 'bg-blue-950/10 dark:bg-blue-400/15 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-400/25',
+        deltaColor: 'text-emerald-600 dark:text-emerald-400',
+        glow: 'from-blue-700/10 to-transparent'
+      },
     ];
   }, [products, inbound, outbound, calculateStock]);
 
@@ -261,708 +296,697 @@ const Dashboard: React.FC = () => {
     };
   }, [monthlyTrendData]);
 
+  // 7. Kalkulasi Gauge untuk Pusat Data Gudang
+  const gaugeStats = useMemo(() => {
+    const totalVariants = products.length;
+    const readyVariants = stockAvailabilityData.filter(item => item.stock > 0).length;
+    const stockPercent = totalVariants > 0 ? Math.round((readyVariants / totalVariants) * 100) : 0;
+
+    const coveredKec = BLORA_KECAMATAN_DATA.filter(kec =>
+      distributionByKecamatan.some(
+        d => (d.name.toLowerCase() === kec.name.toLowerCase() || d.name.toLowerCase().includes(kec.name.toLowerCase())) && d.value > 0
+      )
+    ).length;
+    const coveragePercent = Math.round((coveredKec / BLORA_KECAMATAN_DATA.length) * 100);
+
+    return {
+      totalVariants,
+      readyVariants,
+      stockPercent,
+      coveredKec,
+      coveragePercent,
+      totalUnitsRemaining: stockAvailabilityData.reduce((acc, curr) => acc + curr.stock, 0)
+    };
+  }, [products.length, stockAvailabilityData, distributionByKecamatan]);
+
+  const activeGaugePercent = sidebarTab === 'stok' ? gaugeStats.stockPercent : gaugeStats.coveragePercent;
+  const arcLength = 251.2; // semi-circle circumference with radius 80 (pi * 80)
+  const arcOffset = arcLength - (arcLength * Math.min(Math.max(activeGaugePercent, 0), 100)) / 100;
+
   return (
-    <div className="space-y-6 md:space-y-10 animate-in fade-in duration-700 pb-24 md:pb-10">
+    <div className="space-y-5 md:space-y-6 pb-4 md:pb-6">
       
-      {/* Standing Header */}
-      <div className="hidden md:flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <h2 className="text-2xl md:text-4xl font-black text-slate-800 dark:text-slate-100 uppercase tracking-tighter">
-              Monitoring Realtime
-            </h2>
-          </div>
-          <p className="text-slate-500 dark:text-slate-400 text-[10px] md:text-sm font-bold uppercase tracking-widest">
-            {settings.warehouseName} <span className="mx-2 opacity-30">|</span> Standalone PWA
+      {/* Section Header */}
+      <div className="hidden md:flex items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl lg:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Monitoring Realtime
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+            Ringkasan stok, pergerakan bantuan, dan distribusi wilayah Kabupaten Blora
           </p>
         </div>
       </div>
 
-      {/* Grid Statistik */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+      {/* CRM V10 Style Hero KPI Cards (2x2 Rows on Mobile, 4 Columns on Desktop) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 md:gap-4">
         {stats.map((s, i) => (
-          <div key={i} className="bg-ios-secondary-light dark:bg-ios-secondary-dark p-4 md:p-6 rounded-ios-lg border border-slate-200 dark:border-white/5 shadow-sm hover:shadow-md transition-all group overflow-hidden relative active:scale-95 touch-manipulation">
-            <div className={`absolute -right-4 -top-4 w-16 h-16 bg-${s.color}-500/5 rounded-full`}></div>
-            <div className="flex flex-col md:flex-row md:items-center gap-3 relative z-10">
-              <div className={`w-10 h-10 md:w-12 md:h-12 flex items-center justify-center rounded-ios bg-${s.color}-50 dark:bg-${s.color}-900/20 text-${s.color}-600 dark:text-${s.color}-400 shrink-0`}>
-                {s.icon}
-              </div>
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-0.5 truncate">
-                  {s.label}
-                </p>
-                <p className="text-xl md:text-2xl font-bold text-slate-900 dark:text-slate-100 leading-none">
-                  {s.value.toLocaleString('id-ID')}
-                </p>
-                <p className={`text-[9px] font-bold mt-1 ${s.color === 'red' ? 'text-red-500' : 'text-slate-400 dark:text-slate-500'}`}>
-                  {s.subValue}
-                </p>
+          <motion.div
+            key={s.label}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.06, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            whileHover={{ y: -5, transition: { duration: 0.18, ease: 'easeOut' } }}
+            className="bg-white dark:bg-[#0f1a34] p-3.5 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-[0_6px_20px_rgba(15,23,42,0.03)] hover:shadow-[0_14px_30px_rgba(37,99,235,0.12)] hover:border-blue-300/80 dark:hover:border-blue-500/35 transition-colors relative overflow-hidden group flex flex-col justify-between"
+          >
+            <div className={`absolute -right-6 -top-6 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br ${s.glow} opacity-60 pointer-events-none group-hover:scale-125 transition-transform duration-500`} />
+            
+            <div className="relative z-10 flex items-center justify-between gap-1.5 mb-2.5 sm:mb-3">
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 leading-tight">
+                {s.label}
+              </span>
+              <div className={`w-7 h-7 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center shrink-0 ${s.iconWrap}`}>
+                {React.cloneElement(s.icon as React.ReactElement, { size: 15 })}
               </div>
             </div>
-          </div>
+
+            <div className="relative z-10">
+              <h3 className="text-xl sm:text-2xl lg:text-[28px] font-extrabold text-slate-900 dark:text-white tracking-tight tabular-nums leading-none">
+                {s.value.toLocaleString('id-ID')}
+              </h3>
+              <div className={`mt-2 sm:mt-2.5 flex items-start sm:items-center gap-1 text-[10px] sm:text-[11px] font-bold tabular-nums leading-tight ${s.deltaColor}`}>
+                <ArrowUpRight size={13} className="shrink-0 mt-0.5 sm:mt-0" />
+                <span className="break-all sm:break-normal sm:truncate">{s.subValue}</span>
+              </div>
+            </div>
+          </motion.div>
         ))}
       </div>
 
-      {/* Trend Pergerakan Bantuan & Sidebar Info */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      {/* Main Analytics 8 / 4 Split Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         
-        {/* GRAFIK TREND PERGERAKAN BANTUAN (BERDASARKAN PENERIMA) */}
-        <div className="lg:col-span-8 flex flex-col space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-2">
+        {/* Left (8 Cols): Trend Pergerakan Bantuan AreaChart */}
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+          className="lg:col-span-8 bg-white dark:bg-[#0f1a34] p-5 md:p-6 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-[0_6px_24px_rgba(15,23,42,0.03)] flex flex-col justify-between relative overflow-hidden"
+        >
+          {/* Subtle blue ambient glow */}
+          <div className="absolute -top-20 right-10 w-72 h-72 bg-blue-500/[0.06] dark:bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+
+          {/* Header inside Chart Card */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 relative z-10">
             <div>
-              <h3 className="text-xs md:text-sm font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider flex items-center gap-2">
-                <TrendingUp size={16} className="text-[#3b5bfd] animate-pulse"/> Trend Pergerakan Bantuan
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+                <span className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-100 dark:border-blue-500/20">
+                  <TrendingUp size={16} />
+                </span>
+                Trend Pergerakan Bantuan
               </h3>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
-                Jumlah pergerakan bantuan per bulan dilihat dari nama penerima di menu keluar
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1">
+                Pergerakan penerima bantuan dan frekuensi penyaluran per bulan
               </p>
             </div>
 
-            {/* Top Right: Legend & Year Selector */}
-            <div className="flex items-center gap-3">
-              {/* Legend matching reference image */}
-              <div className="flex items-center gap-3 text-[10px] font-bold">
+            <div className="flex items-center flex-wrap gap-3">
+              <div className="flex items-center gap-3 text-[11px] font-semibold">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#3b5bfd]"></span>
-                  <span className="text-slate-700 dark:text-slate-300">Penerima Bantuan</span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                  <span className="text-slate-600 dark:text-slate-300">Penerima</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#f43f5e]"></span>
-                  <span className="text-slate-700 dark:text-slate-300">Total Penyaluran</span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                  <span className="text-slate-600 dark:text-slate-300">Transaksi</span>
                 </div>
               </div>
 
-              {/* Year Selector */}
               {availableYears.length > 1 && (
-                <div className="relative">
-                  <select
-                    value={selectedYear}
-                    onChange={(e) => setSelectedYear(Number(e.target.value))}
-                    className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 text-[10px] font-black rounded-lg px-2.5 py-1 text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
-                  >
-                    {availableYears.map(year => (
-                      <option key={year} value={year}>Tahun {year}</option>
-                    ))}
-                  </select>
-                </div>
+                <select
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(Number(e.target.value))}
+                  className="bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-bold rounded-xl px-2.5 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
+                >
+                  {availableYears.map(year => (
+                    <option key={year} value={year} className="bg-white dark:bg-slate-900">Tahun {year}</option>
+                  ))}
+                </select>
               )}
             </div>
           </div>
 
-          <div className="bg-ios-secondary-light dark:bg-ios-secondary-dark p-4 md:p-6 rounded-ios-lg border border-slate-200 dark:border-white/5 shadow-sm flex flex-col justify-between relative overflow-hidden min-h-[500px]">
-            {/* Ambient background glow */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] h-[380px] bg-blue-500/5 dark:bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+          {/* Chart Container */}
+          <div className="w-full relative z-10">
+            <div className="h-[250px] sm:h-[310px] md:h-[340px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart
+                  data={monthlyTrendData}
+                  margin={{ top: 20, right: 12, left: -22, bottom: 4 }}
+                  onClick={(data: any) => {
+                    if (data && data.activePayload && data.activePayload.length > 0) {
+                      setSelectedMonthIdx(data.activePayload[0].payload.monthIndex);
+                    }
+                  }}
+                >
+                  <defs>
+                    <linearGradient id="colorTrendPenerima" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#2563eb" stopOpacity={0.38} />
+                      <stop offset="55%" stopColor="#3b82f6" stopOpacity={0.14} />
+                      <stop offset="95%" stopColor="#2563eb" stopOpacity={0.01} />
+                    </linearGradient>
+                  </defs>
 
-            {/* Recharts Area & Line Chart */}
-            <div className="w-full relative z-10">
-              <div className="h-[340px] md:h-[370px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={monthlyTrendData}
-                    margin={{ top: 25, right: 15, left: -20, bottom: 5 }}
-                    onClick={(data: any) => {
-                      if (data && data.activePayload && data.activePayload.length > 0) {
-                        setSelectedMonthIdx(data.activePayload[0].payload.monthIndex);
-                      }
-                    }}
-                  >
-                    <defs>
-                      <linearGradient id="colorTrendPenerima" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#3b5bfd" stopOpacity={0.45}/>
-                        <stop offset="50%" stopColor="#3b5bfd" stopOpacity={0.18}/>
-                        <stop offset="95%" stopColor="#3b5bfd" stopOpacity={0.02}/>
-                      </linearGradient>
-                    </defs>
+                  <CartesianGrid 
+                    strokeDasharray="4 4" 
+                    vertical={false} 
+                    stroke="currentColor" 
+                    className="text-slate-200/80 dark:text-white/5" 
+                  />
 
-                    <CartesianGrid 
+                  <XAxis 
+                    dataKey="month" 
+                    fontSize={11} 
+                    fontWeight={700} 
+                    tick={{ fill: '#64748b' }} 
+                    axisLine={false} 
+                    tickLine={false} 
+                    dy={8} 
+                  />
+
+                  <YAxis 
+                    fontSize={10} 
+                    fontWeight={700} 
+                    tick={{ fill: '#64748b' }} 
+                    axisLine={false} 
+                    tickLine={false} 
+                    dx={-4}
+                    domain={[0, (dataMax: number) => Math.max(Math.ceil(dataMax * 1.25), 10)]}
+                    allowDecimals={false}
+                  />
+
+                  {trendStats.avgPenerima > 0 && (
+                    <ReferenceLine 
+                      y={trendStats.avgPenerima} 
+                      stroke="#94a3b8" 
                       strokeDasharray="4 4" 
-                      vertical={false} 
-                      stroke="currentColor" 
-                      className="text-slate-200/80 dark:text-white/5" 
+                      strokeOpacity={0.7} 
+                      label={{ 
+                        value: `Rata-rata (${trendStats.avgPenerima})`, 
+                        fill: '#94a3b8', 
+                        fontSize: 9, 
+                        fontWeight: 700, 
+                        position: 'insideTopRight' 
+                      }} 
                     />
+                  )}
 
-                    <XAxis 
-                      dataKey="month" 
-                      fontSize={11} 
-                      fontWeight={700} 
-                      tick={{ fill: '#64748b' }} 
-                      axisLine={false} 
-                      tickLine={false} 
-                      dy={8} 
-                    />
+                  <Tooltip 
+                    content={({ active, payload, label }: any) => {
+                      if (active && payload && payload.length) {
+                        const data = payload[0]?.payload;
+                        const penerimaVal = payload.find((p: any) => p.dataKey === 'penerima')?.value ?? 0;
+                        const transaksiVal = payload.find((p: any) => p.dataKey === 'transaksi')?.value ?? 0;
 
-                    <YAxis 
-                      fontSize={10} 
-                      fontWeight={700} 
-                      tick={{ fill: '#64748b' }} 
-                      axisLine={false} 
-                      tickLine={false} 
-                      dx={-4}
-                      domain={[0, (dataMax: number) => Math.max(Math.ceil(dataMax * 1.25), 10)]}
-                      allowDecimals={false}
-                    />
+                        return (
+                          <div className="flex flex-col items-center pointer-events-none select-none z-50">
+                            <div className="mb-2 bg-gradient-to-r from-blue-700 to-blue-500 text-white text-[11px] font-extrabold px-3.5 py-1 rounded-full shadow-lg shadow-blue-600/35 border border-blue-400/40 flex items-center gap-1.5">
+                              <span className="tabular-nums">{penerimaVal}</span>
+                              <span className="text-[9px] font-bold opacity-85 uppercase tracking-wider">Penerima</span>
+                            </div>
 
-                    {trendStats.avgPenerima > 0 && (
-                      <ReferenceLine 
-                        y={trendStats.avgPenerima} 
-                        stroke="#94a3b8" 
-                        strokeDasharray="4 4" 
-                        strokeOpacity={0.75} 
-                        label={{ 
-                          value: `Rata-rata (${trendStats.avgPenerima})`, 
-                          fill: '#94a3b8', 
-                          fontSize: 9, 
-                          fontWeight: 700, 
-                          position: 'insideTopRight' 
-                        }} 
-                      />
-                    )}
-
-                    <Tooltip 
-                      content={({ active, payload, label }: any) => {
-                        if (active && payload && payload.length) {
-                          const data = payload[0]?.payload;
-                          const penerimaVal = payload.find((p: any) => p.dataKey === 'penerima')?.value ?? 0;
-                          const transaksiVal = payload.find((p: any) => p.dataKey === 'transaksi')?.value ?? 0;
-
-                          return (
-                            <div className="flex flex-col items-center pointer-events-none select-none z-50">
-                              {/* Floating Top Pill Badge matching reference image */}
-                              <div className="mb-2 bg-[#3b5bfd] text-white text-[11px] font-black px-3.5 py-1 rounded-full shadow-lg shadow-blue-500/40 border border-blue-400/40 flex items-center gap-1.5 animate-in fade-in zoom-in-95 duration-150">
-                                <span>{penerimaVal}</span>
-                                <span className="text-[9px] font-bold opacity-80 uppercase tracking-wider">Penerima</span>
+                            <div className="bg-[#050d22]/95 text-white p-3.5 rounded-2xl shadow-2xl border border-white/15 text-xs min-w-[210px] backdrop-blur-xl space-y-2">
+                              <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-1.5">
+                                <span className="font-extrabold uppercase text-[10px] tracking-wider text-slate-300">
+                                  Bulan {label} {selectedYear}
+                                </span>
+                                <span className="text-[9px] bg-blue-500/20 text-blue-300 font-bold px-2 py-0.5 rounded-md">
+                                  Penyaluran
+                                </span>
                               </div>
 
-                              {/* Detail Popover Card */}
-                              <div className="bg-slate-900/95 dark:bg-slate-950/95 text-white p-3.5 rounded-2xl shadow-2xl border border-white/10 text-xs min-w-[210px] backdrop-blur-md space-y-2">
-                                <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-1.5">
-                                  <span className="font-extrabold uppercase text-[10px] tracking-wider text-slate-300">
-                                    Bulan {label} {selectedYear}
+                              <div className="space-y-1.5 text-[11px]">
+                                <div className="flex items-center justify-between gap-3">
+                                  <span className="flex items-center gap-1.5 text-blue-300 font-semibold">
+                                    <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                                    Penerima Bantuan:
                                   </span>
-                                  <span className="text-[9px] bg-blue-500/20 text-blue-300 font-black px-2 py-0.5 rounded-full">
-                                    Penyaluran
-                                  </span>
+                                  <span className="font-bold text-white tabular-nums">{penerimaVal} Nama</span>
                                 </div>
 
-                                <div className="space-y-1.5 text-[11px]">
-                                  <div className="flex items-center justify-between gap-3">
-                                    <span className="flex items-center gap-1.5 text-blue-300 font-semibold">
-                                      <span className="w-2.5 h-2.5 rounded-full bg-[#3b5bfd] ring-2 ring-blue-400/30"></span>
-                                      Penerima Bantuan:
-                                    </span>
-                                    <span className="font-black text-white">{penerimaVal} Nama</span>
-                                  </div>
-
-                                  <div className="flex items-center justify-between gap-3">
-                                    <span className="flex items-center gap-1.5 text-rose-300 font-semibold">
-                                      <span className="w-2.5 h-2.5 rounded-full bg-[#f43f5e] ring-2 ring-rose-400/30"></span>
-                                      Frekuensi Penyaluran:
-                                    </span>
-                                    <span className="font-black text-white">{transaksiVal} Transaksi</span>
-                                  </div>
-
-                                  {data?.totalItems > 0 && (
-                                    <div className="flex items-center justify-between gap-3 pt-1 border-t border-white/5 text-[10px] text-slate-400">
-                                      <span>Total Barang Keluar:</span>
-                                      <span className="font-bold text-slate-200">{data.totalItems.toLocaleString('id-ID')} Unit</span>
-                                    </div>
-                                  )}
+                                <div className="flex items-center justify-between gap-3">
+                                  <span className="flex items-center gap-1.5 text-rose-300 font-semibold">
+                                    <span className="w-2 h-2 rounded-full bg-rose-500"></span>
+                                    Frekuensi Penyaluran:
+                                  </span>
+                                  <span className="font-bold text-white tabular-nums">{transaksiVal} Transaksi</span>
                                 </div>
 
-                                {data?.recipientList && data.recipientList.length > 0 && (
-                                  <div className="pt-1.5 border-t border-white/10">
-                                    <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">
-                                      Penerima di Bulan Ini:
-                                    </p>
-                                    <div className="space-y-0.5 text-[10px] text-blue-200">
-                                      {data.recipientList.slice(0, 2).map((rName: string, idx: number) => (
-                                        <p key={idx} className="truncate max-w-[190px]">• {rName}</p>
-                                      ))}
-                                      {data.recipientList.length > 2 && (
-                                        <p className="text-[9px] text-slate-400 italic">
-                                          +{data.recipientList.length - 2} penerima lainnya
-                                        </p>
-                                      )}
-                                    </div>
+                                {data?.totalItems > 0 && (
+                                  <div className="flex items-center justify-between gap-3 pt-1 border-t border-white/10 text-[10px] text-slate-400">
+                                    <span>Total Barang Keluar:</span>
+                                    <span className="font-bold text-slate-200 tabular-nums">{data.totalItems.toLocaleString('id-ID')} Unit</span>
                                   </div>
                                 )}
+                              </div>
 
-                                <div className="text-[9px] text-blue-300/80 pt-1 text-center font-medium border-t border-white/5">
-                                  ➔ Klik titik untuk rincian lengkap
+                              {data?.recipientList && data.recipientList.length > 0 && (
+                                <div className="pt-1.5 border-t border-white/10">
+                                  <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">
+                                    Penerima di Bulan Ini:
+                                  </p>
+                                  <div className="space-y-0.5 text-[10px] text-blue-200">
+                                    {data.recipientList.slice(0, 2).map((rName: string, idx: number) => (
+                                      <p key={idx} className="truncate max-w-[190px]">• {rName}</p>
+                                    ))}
+                                    {data.recipientList.length > 2 && (
+                                      <p className="text-[9px] text-slate-400 italic">
+                                        +{data.recipientList.length - 2} penerima lainnya
+                                      </p>
+                                    )}
+                                  </div>
                                 </div>
+                              )}
+
+                              <div className="text-[9px] text-blue-300/80 pt-1 text-center font-medium border-t border-white/10">
+                                Klik titik untuk rincian lengkap
                               </div>
                             </div>
-                          );
-                        }
-                        return null;
-                      }} 
-                      cursor={{ stroke: '#6366f1', strokeWidth: 1.5, strokeDasharray: '0 0' }} 
-                    />
-
-                    {/* Smooth Blue Area curve with fill */}
-                    <Area 
-                      type="monotone" 
-                      dataKey="penerima" 
-                      name="Jumlah Penerima" 
-                      stroke="#3b5bfd" 
-                      strokeWidth={3} 
-                      fillOpacity={1} 
-                      fill="url(#colorTrendPenerima)" 
-                      activeDot={{ r: 6.5, stroke: '#ffffff', strokeWidth: 2.5, fill: '#3b5bfd' }} 
-                    />
-
-                    {/* Smooth Red Line curve without fill */}
-                    <Line 
-                      type="monotone" 
-                      dataKey="transaksi" 
-                      name="Total Penyaluran" 
-                      stroke="#f43f5e" 
-                      strokeWidth={2.5} 
-                      dot={false} 
-                      activeDot={{ r: 5, stroke: '#ffffff', strokeWidth: 2, fill: '#f43f5e' }} 
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Quick Metrics Bar Underneath */}
-            <div className="mt-4 pt-4 border-t border-slate-100 dark:border-white/5 grid grid-cols-2 sm:grid-cols-4 gap-3 relative z-10">
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Total Penerima ({selectedYear})</p>
-                <p className="text-base font-black text-[#3b5bfd] mt-0.5">
-                  {trendStats.totalPenerima.toLocaleString('id-ID')} <span className="text-[10px] font-medium text-slate-400">Nama</span>
-                </p>
-              </div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Rata-rata Bulanan</p>
-                <p className="text-base font-black text-slate-800 dark:text-slate-100 mt-0.5">
-                  {trendStats.avgPenerima} <span className="text-[10px] font-medium text-slate-400">Penerima</span>
-                </p>
-              </div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Puncak Penyaluran</p>
-                <p className="text-base font-black text-rose-500 mt-0.5 truncate">
-                  {trendStats.peakMonth ? `${trendStats.peakMonth.month} (${trendStats.peakMonth.penerima})` : '-'}
-                </p>
-              </div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Logistik Keluar</p>
-                <p className="text-base font-black text-emerald-600 dark:text-emerald-400 mt-0.5">
-                  {trendStats.totalLogistik.toLocaleString('id-ID')} <span className="text-[10px] font-medium text-slate-400">Unit</span>
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-3 text-center text-[10px] text-slate-400 font-bold flex items-center justify-center gap-1.5">
-              <Info size={12}/> Klik titik bulan pada grafik untuk melihat rincian lengkap daftar penerima bantuan
-            </div>
-          </div>
-        </div>
-
-        {/* SIDEBAR DUAL-TAB PANEL (STOK LOGISTIK & LIST DISTRIBUSI KECAMATAN) */}
-        <div className="lg:col-span-4 flex flex-col space-y-4">
-          <div className="flex items-center justify-between px-2">
-            <h3 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.3em] flex items-center gap-2">
-              <BarChart3 size={14} className="text-blue-500"/> Pusat Data Gudang
-            </h3>
-            {/* Elegant Pill Switchers */}
-            <div className="flex bg-slate-100 dark:bg-white/5 p-0.5 rounded-lg border border-slate-200 dark:border-white/5 text-[9px] font-black uppercase">
-              <button 
-                onClick={() => setSidebarTab('stok')}
-                className={`px-3 py-1 rounded transition-all cursor-pointer ${
-                  sidebarTab === 'stok' 
-                    ? 'bg-white dark:bg-slate-800 shadow-sm text-blue-500 dark:text-blue-400 font-black' 
-                    : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-350'
-                }`}
-              >
-                Stok
-              </button>
-              <button 
-                onClick={() => setSidebarTab('distribusi')}
-                className={`px-3 py-1 rounded transition-all cursor-pointer ${
-                  sidebarTab === 'distribusi' 
-                    ? 'bg-white dark:bg-slate-800 shadow-sm text-rose-500 dark:text-rose-400 font-black' 
-                    : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-350'
-                }`}
-              >
-                Distribusi
-              </button>
-            </div>
-          </div>
-
-          <div className="bg-ios-secondary-light dark:bg-ios-secondary-dark p-6 rounded-ios-lg border border-slate-200 dark:border-white/5 shadow-sm min-h-[500px] flex flex-col justify-between">
-            {sidebarTab === 'stok' ? (
-              <div className="flex flex-col h-full flex-1 justify-between">
-                <div>
-                  <div className="mb-5 pb-3 border-b border-slate-100 dark:border-white/5">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Total Sisa Unit Logistik</p>
-                    <p className="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1">
-                      {stockAvailabilityData.reduce((acc, curr) => acc + curr.stock, 0).toLocaleString('id-ID')}{' '}
-                      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Unit</span>
-                    </p>
-                  </div>
-
-                  <div className="space-y-4 max-h-[340px] overflow-y-auto pr-1 scrollbar-thin">
-                    {stockAvailabilityData.map((item) => {
-                      const maxVal = stockAvailabilityData[0]?.stock || 1;
-                      const percent = (item.stock / maxVal) * 100;
-                      const isLow = item.stock < 10 && item.stock > 0;
-                      const isEmpty = item.stock <= 0;
-
-                      return (
-                        <div key={item.id} className="space-y-1.5 group">
-                          <div className="flex justify-between items-end">
-                            <div className="min-w-0 pr-2">
-                              <p className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate group-hover:text-blue-500 transition-colors">
-                                {item.name}
-                              </p>
-                              <p className="text-[9px] font-mono text-slate-400 uppercase tracking-widest">{item.code}</p>
-                            </div>
-                            <div className="text-right shrink-0">
-                              <p className={`text-xs font-black ${isEmpty ? 'text-red-500' : isLow ? 'text-orange-500' : 'text-blue-500'}`}>
-                                {item.stock} <span className="text-[9px] font-medium text-slate-450 uppercase">{item.satuan}</span>
-                              </p>
-                            </div>
                           </div>
-                          <div className="h-1.5 w-full bg-slate-100 dark:bg-white/5 rounded-full overflow-hidden">
-                            <div 
-                              className={`h-full rounded-full transition-all duration-700 ${isEmpty ? 'bg-red-500' : isLow ? 'bg-orange-500' : 'bg-blue-500'}`}
-                              style={{ width: `${Math.max(percent, isEmpty ? 0 : 2)}%` }}
-                            ></div>
+                        );
+                      }
+                      return null;
+                    }} 
+                    cursor={{ stroke: '#3b82f6', strokeWidth: 1.5 }} 
+                  />
+
+                  <Area 
+                    type="monotone" 
+                    dataKey="penerima" 
+                    name="Jumlah Penerima" 
+                    stroke="#2563eb" 
+                    strokeWidth={3} 
+                    fillOpacity={1} 
+                    fill="url(#colorTrendPenerima)" 
+                    activeDot={{ r: 6, stroke: '#ffffff', strokeWidth: 2.5, fill: '#2563eb' }} 
+                  />
+
+                  <Line 
+                    type="monotone" 
+                    dataKey="transaksi" 
+                    name="Total Penyaluran" 
+                    stroke="#f43f5e" 
+                    strokeWidth={2.25} 
+                    dot={false} 
+                    activeDot={{ r: 5, stroke: '#ffffff', strokeWidth: 2, fill: '#f43f5e' }} 
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Bottom Summary Strip */}
+          <div className="mt-4 pt-4 border-t border-slate-100 dark:border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-3 relative z-10">
+            <div className="p-3 rounded-xl bg-slate-50/90 dark:bg-white/[0.04] border border-slate-100 dark:border-white/5">
+              <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Total Penerima ({selectedYear})</p>
+              <p className="text-base font-extrabold text-blue-600 dark:text-blue-400 mt-0.5 tabular-nums">
+                {trendStats.totalPenerima.toLocaleString('id-ID')} <span className="text-[10px] font-medium text-slate-400">Nama</span>
+              </p>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50/90 dark:bg-white/[0.04] border border-slate-100 dark:border-white/5">
+              <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Rata-rata Bulanan</p>
+              <p className="text-base font-extrabold text-slate-800 dark:text-slate-100 mt-0.5 tabular-nums">
+                {trendStats.avgPenerima} <span className="text-[10px] font-medium text-slate-400">Penerima</span>
+              </p>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50/90 dark:bg-white/[0.04] border border-slate-100 dark:border-white/5">
+              <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Puncak Penyaluran</p>
+              <p className="text-base font-extrabold text-rose-500 mt-0.5 truncate tabular-nums">
+                {trendStats.peakMonth ? `${trendStats.peakMonth.month} (${trendStats.peakMonth.penerima})` : '-'}
+              </p>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50/90 dark:bg-white/[0.04] border border-slate-100 dark:border-white/5">
+              <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Logistik Keluar</p>
+              <p className="text-base font-extrabold text-blue-700 dark:text-sky-400 mt-0.5 tabular-nums">
+                {trendStats.totalLogistik.toLocaleString('id-ID')} <span className="text-[10px] font-medium text-slate-400">Unit</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-3 text-center text-[10px] text-slate-400 font-medium flex items-center justify-center gap-1.5">
+            <Info size={12} /> Klik titik bulan pada grafik untuk melihat rincian daftar penerima
+          </div>
+        </motion.div>
+
+        {/* Right (4 Cols): Pusat Data Gudang with Animated Radial Gauge & Tabs */}
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.28, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+          className="lg:col-span-4 bg-white dark:bg-[#0f1a34] p-5 md:p-6 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-[0_6px_24px_rgba(15,23,42,0.03)] flex flex-col justify-between"
+        >
+          <div>
+            {/* Header + Animated Segmented Tabs */}
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <div className="min-w-0">
+                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight truncate">
+                  Pusat Data Gudang
+                </h3>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                  {sidebarTab === 'stok' ? 'Ketersediaan stok siap salur' : 'Sebaran 16 Kecamatan Blora'}
+                </p>
+              </div>
+
+              <div className="relative flex bg-slate-100 dark:bg-white/5 p-1 rounded-xl border border-slate-200/70 dark:border-white/10 text-[10px] font-bold shrink-0">
+                <button 
+                  onClick={() => setSidebarTab('stok')}
+                  className={`relative px-3 py-1 rounded-lg transition-colors z-10 cursor-pointer whitespace-nowrap ${
+                    sidebarTab === 'stok' ? 'text-white' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
+                  }`}
+                >
+                  {sidebarTab === 'stok' && (
+                    <motion.div
+                      layoutId="gudang-tab-pill"
+                      transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-gradient-to-r from-blue-700 to-blue-500 shadow-sm -z-10"
+                    />
+                  )}
+                  Stok
+                </button>
+                <button 
+                  onClick={() => setSidebarTab('distribusi')}
+                  className={`relative px-3 py-1 rounded-lg transition-colors z-10 cursor-pointer whitespace-nowrap ${
+                    sidebarTab === 'distribusi' ? 'text-white' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
+                  }`}
+                >
+                  {sidebarTab === 'distribusi' && (
+                    <motion.div
+                      layoutId="gudang-tab-pill"
+                      transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-gradient-to-r from-blue-700 to-blue-500 shadow-sm -z-10"
+                    />
+                  )}
+                  Distribusi
+                </button>
+              </div>
+            </div>
+
+            {/* Animated Semi-Circular Gauge matching CRM V10 Quarter Forecast */}
+            <div className="bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/10 rounded-2xl p-4 mb-4 flex flex-col items-center">
+              <div className="relative w-44 h-24 flex items-end justify-center">
+                <svg viewBox="0 0 200 110" className="w-full h-full overflow-visible">
+                  <defs>
+                    <linearGradient id="gaugeBlueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#1d4ed8" />
+                      <stop offset="100%" stopColor="#3b82f6" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M 20 100 A 80 80 0 0 1 180 100"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="16"
+                    strokeLinecap="round"
+                    className="text-slate-200 dark:text-white/10"
+                  />
+                  <motion.path
+                    d="M 20 100 A 80 80 0 0 1 180 100"
+                    fill="none"
+                    stroke="url(#gaugeBlueGrad)"
+                    strokeWidth="16"
+                    strokeLinecap="round"
+                    strokeDasharray={arcLength}
+                    initial={{ strokeDashoffset: arcLength }}
+                    animate={{ strokeDashoffset: arcOffset }}
+                    transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+                  />
+                </svg>
+                <div className="absolute bottom-1 text-center">
+                  <p className="text-2xl font-black text-slate-900 dark:text-white tabular-nums leading-none">
+                    {activeGaugePercent}%
+                  </p>
+                  <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                    {sidebarTab === 'stok' ? 'Item Siap Salur' : 'Wilayah Terjangkau'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="w-full grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-200/70 dark:border-white/10 text-center">
+                <div>
+                  <p className="text-[10px] text-slate-400 font-medium">
+                    {sidebarTab === 'stok' ? 'Total Sisa Stok' : 'Total Penyaluran'}
+                  </p>
+                  <p className="text-xs font-extrabold text-blue-600 dark:text-blue-400 tabular-nums mt-0.5">
+                    {sidebarTab === 'stok'
+                      ? `${gaugeStats.totalUnitsRemaining.toLocaleString('id-ID')} Unit`
+                      : `${outbound.length.toLocaleString('id-ID')} Kali`}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-slate-400 font-medium">
+                    {sidebarTab === 'stok' ? 'Varian Tersedia' : 'Kecamatan Aktif'}
+                  </p>
+                  <p className="text-xs font-extrabold text-slate-800 dark:text-slate-200 tabular-nums mt-0.5">
+                    {sidebarTab === 'stok'
+                      ? `${gaugeStats.readyVariants} / ${gaugeStats.totalVariants}`
+                      : `${gaugeStats.coveredKec} / 16`}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Animated Tab List Content */}
+            <AnimatePresence mode="wait">
+              {sidebarTab === 'stok' ? (
+                <motion.div
+                  key="tab-stok"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.2 }}
+                  className="space-y-3 max-h-[250px] overflow-y-auto pr-1 scrollbar-hide"
+                >
+                  {stockAvailabilityData.map((item, idx) => {
+                    const maxVal = stockAvailabilityData[0]?.stock || 1;
+                    const percent = (item.stock / maxVal) * 100;
+                    const isLow = item.stock < 10 && item.stock > 0;
+                    const isEmpty = item.stock <= 0;
+
+                    return (
+                      <div key={item.id} className="space-y-1.5 group">
+                        <div className="flex justify-between items-end gap-2">
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                              {item.name}
+                            </p>
+                            <p className="text-[9px] font-mono text-slate-400 uppercase tracking-wider">{item.code}</p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className={`text-xs font-extrabold tabular-nums ${isEmpty ? 'text-rose-500' : isLow ? 'text-amber-500' : 'text-blue-600 dark:text-blue-400'}`}>
+                              {item.stock.toLocaleString('id-ID')} <span className="text-[9px] font-semibold text-slate-400 uppercase">{item.satuan}</span>
+                            </p>
                           </div>
                         </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                        <div className="h-1.5 w-full bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
+                          <motion.div 
+                            initial={{ width: 0 }}
+                            animate={{ width: `${Math.max(percent, isEmpty ? 0 : 3)}%` }}
+                            transition={{ duration: 0.6, delay: Math.min(idx * 0.03, 0.3), ease: [0.16, 1, 0.3, 1] }}
+                            className={`h-full rounded-full ${isEmpty ? 'bg-rose-500' : isLow ? 'bg-amber-500' : 'bg-gradient-to-r from-blue-600 to-sky-400'}`}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="tab-distribusi"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.2 }}
+                  className="space-y-1.5 max-h-[250px] overflow-y-auto pr-1 scrollbar-hide"
+                >
+                  {BLORA_KECAMATAN_DATA.map((kec, idx) => {
+                    const value = distributionByKecamatan.find(
+                      d => d.name.toLowerCase() === kec.name.toLowerCase() || 
+                           d.name.toLowerCase().includes(kec.name.toLowerCase())
+                    )?.value || 0;
 
-                <div className="mt-4 pt-4 border-t border-slate-100 dark:border-white/5 text-center text-[10px] text-slate-400 font-bold flex items-center justify-center gap-1.5 leading-normal">
-                  <Info size={12}/> Monitoring sisa unit di gudang penyimpanan
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col h-full flex-1 justify-between">
-                <div>
-                  <div className="mb-5 pb-3 border-b border-slate-100 dark:border-white/5">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Total Pengeluaran Logistik</p>
-                    <p className="text-2xl font-black text-rose-500 mt-1">
-                      {outbound.length} <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Penyaluran</span>
-                    </p>
-                  </div>
+                    const percent = (value / maxDist) * 100;
 
-                  <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1 scrollbar-thin">
-                    {BLORA_KECAMATAN_DATA.map((kec) => {
-                      const value = distributionByKecamatan.find(
-                        d => d.name.toLowerCase() === kec.name.toLowerCase() || 
-                             d.name.toLowerCase().includes(kec.name.toLowerCase())
-                      )?.value || 0;
-
-                      const percent = (value / maxDist) * 100;
-
-                      return (
-                        <button
-                          key={kec.id}
-                          onClick={() => setSelectedKecName(kec.name)}
-                          className="w-full flex flex-col gap-1 text-left hover:bg-slate-100 dark:hover:bg-white/5 p-2 rounded-ios transition-all active:scale-[0.98] group"
-                        >
-                          <div className="flex justify-between items-center text-[11px] font-bold uppercase tracking-wide">
-                            <span className="text-slate-700 dark:text-slate-200 group-hover:text-rose-500 transition-colors flex items-center gap-2">
-                              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: kec.originalColor }}></span>
-                              {kec.name}
-                            </span>
-                            <span className={`px-2 py-0.5 rounded-full text-[9px] font-black ${
-                              value > 0 ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400' : 'bg-slate-100 dark:bg-white/5 text-slate-400'
-                            }`}>
-                              {value} Kali
-                            </span>
+                    return (
+                      <button
+                        key={kec.id}
+                        onClick={() => setSelectedKecName(kec.name)}
+                        className="w-full flex flex-col gap-1 text-left hover:bg-slate-50 dark:hover:bg-white/5 p-2 rounded-xl transition-all active:scale-[0.98] group cursor-pointer"
+                      >
+                        <div className="flex justify-between items-center text-[11px] font-bold">
+                          <span className="text-slate-700 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: kec.originalColor }}></span>
+                            {kec.name}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold tabular-nums ${
+                            value > 0 ? 'bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400' : 'bg-slate-100 dark:bg-white/5 text-slate-400'
+                          }`}>
+                            {value} Kali
+                          </span>
+                        </div>
+                        {value > 0 ? (
+                          <div className="h-1.5 w-full bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
+                            <motion.div 
+                              initial={{ width: 0 }}
+                              animate={{ width: `${percent}%` }}
+                              transition={{ duration: 0.5, delay: Math.min(idx * 0.02, 0.25) }}
+                              className="h-full bg-gradient-to-r from-blue-600 to-sky-400 rounded-full"
+                            />
                           </div>
-                          {value > 0 ? (
-                            <div className="h-1 w-full bg-slate-105 dark:bg-white/5 rounded-full overflow-hidden mt-1">
-                              <div 
-                                className="h-full bg-rose-500 rounded-full transition-all duration-500"
-                                style={{ width: `${percent}%` }}
-                              ></div>
-                            </div>
-                          ) : (
-                            <span className="text-[8px] text-slate-400/50 italic mt-0.5">Belum ada penyaluran</span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-4 border-t border-slate-100 dark:border-white/5 text-center text-[10px] text-slate-400 font-bold flex items-center justify-center gap-1.5 leading-normal">
-                  <Info size={12}/> Klik kecamatan untuk melihat tanda terima harian
-                </div>
-              </div>
-            )}
+                        ) : (
+                          <span className="text-[9px] text-slate-400/70 italic">Belum ada penyaluran</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
-        </div>
+
+          <div className="mt-4 pt-3 border-t border-slate-100 dark:border-white/10 text-center text-[10px] text-slate-400 font-medium flex items-center justify-center gap-1.5">
+            <Info size={12} /> {sidebarTab === 'stok' ? 'Monitoring sisa unit di gudang penyimpanan' : 'Klik kecamatan untuk melihat tanda terima'}
+          </div>
+        </motion.div>
       </div>
 
-      {/* STOK HABIS (MODERN CARD GRID) */}
-      <div className="space-y-4">
-        <h3 className="text-[10px] font-bold text-red-500 uppercase tracking-widest px-4 flex items-center gap-2">
-          <AlertOctagon size={16}/> Logistik Kosong (Peringatan Sistem)
+      {/* STOK HABIS / PERINGATAN LOGISTIK (Desktop Only — Hidden on Mobile) */}
+      <div className="hidden md:block space-y-3.5">
+        <h3 className="text-xs font-extrabold text-slate-800 dark:text-slate-200 uppercase tracking-wider px-1 flex items-center gap-2">
+          <AlertOctagon size={15} className="text-rose-500" /> Status Ketersediaan Logistik
         </h3>
         {outOfStockItems.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {outOfStockItems.map(item => (
-              <div key={item.id} className="bg-ios-secondary-light dark:bg-ios-secondary-dark p-6 rounded-ios-lg border border-red-100 dark:border-red-900/10 shadow-sm hover:shadow-md transition-all group active:scale-95 overflow-hidden relative">
-                <div className="absolute -right-4 -bottom-4 text-red-500 opacity-5 group-hover:scale-125 transition-transform duration-700">
-                  <Inbox size={120}/>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {outOfStockItems.map((item, idx) => (
+              <motion.div
+                key={item.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: Math.min(idx * 0.04, 0.25), duration: 0.3 }}
+                whileHover={{ y: -4 }}
+                className="bg-white dark:bg-[#0f1a34] p-5 rounded-2xl border border-rose-200/80 dark:border-rose-500/20 shadow-xs hover:shadow-md transition-all group overflow-hidden relative"
+              >
+                <div className="absolute -right-4 -bottom-4 text-rose-500 opacity-5 group-hover:scale-125 transition-transform duration-500">
+                  <Inbox size={105} />
                 </div>
-                <div className="relative z-10 flex flex-col gap-4">
+                <div className="relative z-10 flex flex-col gap-3">
                   <div className="flex justify-between items-start">
-                    <div className="w-10 h-10 rounded-ios bg-red-50 dark:bg-red-900/20 text-red-500 flex items-center justify-center">
-                      <Inbox size={20}/>
+                    <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-500 flex items-center justify-center">
+                      <Inbox size={18} />
                     </div>
-                    <div className="bg-red-600 text-white text-[9px] font-bold px-3 py-1.5 rounded-full uppercase">
-                      STOK HABIS
-                    </div>
+                    <span className="bg-rose-600 text-white text-[9px] font-bold px-2.5 py-1 rounded-lg uppercase">
+                      Stok Habis
+                    </span>
                   </div>
                   <div>
                     <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
                       {item.namaBarang}
                     </h4>
                     <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400 tracking-wide mt-0.5">
-                      {item.code}
+                      {item.kodeBarang}
                     </p>
                   </div>
-                  <div className="pt-4 border-t border-slate-100 dark:border-white/5 flex justify-between items-center text-[10px] font-bold uppercase">
+                  <div className="pt-3 border-t border-slate-100 dark:border-white/10 flex justify-between items-center text-[10px] font-bold uppercase">
                     <span className="text-slate-400">Status</span>
-                    <span className="text-red-500">SEGERA ISI ULANG</span>
+                    <span className="text-rose-500">Segera Isi Ulang</span>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         ) : (
-          <div className="bg-emerald-500 p-8 rounded-ios-lg text-white text-center space-y-3 shadow-lg shadow-emerald-500/20">
-             <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto backdrop-blur-md">
-                <Package size={32}/>
-             </div>
-             <div>
-                <p className="text-base font-bold uppercase tracking-wide">Logistik Tercukupi</p>
-                <p className="text-[10px] font-medium opacity-70">Seluruh item inventaris tersedia di gudang penyimpanan.</p>
-             </div>
-          </div>
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-gradient-to-r from-[#061539] via-[#0b276b] to-[#1d4ed8] p-6 rounded-2xl text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg shadow-blue-900/20 border border-blue-400/20"
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-white/15 rounded-2xl flex items-center justify-center backdrop-blur-md shrink-0 border border-white/20">
+                <CheckCircle2 size={24} className="text-blue-200" />
+              </div>
+              <div>
+                <p className="text-sm font-extrabold uppercase tracking-wide">Logistik Tercukupi</p>
+                <p className="text-xs text-blue-100/80 mt-0.5">Seluruh varian logistik tersedia di gudang penyimpanan.</p>
+              </div>
+            </div>
+            <span className="text-xs font-bold bg-white/15 border border-white/20 px-3.5 py-1.5 rounded-xl whitespace-nowrap tabular-nums">
+              {products.length} Varian Aktif
+            </span>
+          </motion.div>
         )}
       </div>
 
       {/* MODAL KECAMATAN */}
-      {selectedKecName && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[200] flex items-end md:items-center justify-center p-0 md:p-6 animate-in fade-in duration-300">
-          <div className="bg-ios-bg-light dark:bg-ios-bg-dark w-full max-w-4xl h-[90vh] md:h-auto md:max-h-[85vh] rounded-t-ios-lg md:rounded-ios-lg shadow-2xl flex flex-col overflow-hidden border dark:border-white/5 animate-in slide-in-from-bottom-10 duration-300">
-            <div className="p-6 border-b dark:border-white/5 flex items-center justify-between bg-orange-500 text-white shrink-0">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-ios bg-white/20 flex items-center justify-center shadow-sm">
-                  <MapPin size={24}/>
+      <AnimatePresence>
+        {selectedKecName && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[200] flex items-end md:items-center justify-center p-0 md:p-6"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 24, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 16, scale: 0.98 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="bg-[#f8fafc] dark:bg-[#0b1428] w-full max-w-4xl h-[90vh] md:h-auto md:max-h-[85vh] rounded-t-3xl md:rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-slate-200 dark:border-white/10"
+            >
+              <div className="p-6 border-b border-white/10 flex items-center justify-between bg-gradient-to-r from-[#061332] to-[#1d4ed8] text-white shrink-0">
+                <div className="flex items-center gap-4">
+                  <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center border border-white/20">
+                    <MapPin size={22} />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-extrabold tracking-tight">{selectedKecName}</h3>
+                    <p className="text-[10px] font-bold text-blue-200 uppercase tracking-wider">Detail Penyaluran Logistik</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-xl font-bold tracking-tight">{selectedKecName}</h3>
-                  <p className="text-[10px] font-bold opacity-70 uppercase tracking-wide">Detail Penyaluran Logistik</p>
-                </div>
+                <button 
+                  onClick={() => setSelectedKecName(null)}
+                  className="p-2.5 bg-white/10 rounded-xl hover:bg-white/20 transition-all active:scale-90 cursor-pointer"
+                >
+                  <X size={20} />
+                </button>
               </div>
-              <button 
-                onClick={() => setSelectedKecName(null)}
-                className="p-3 bg-white/10 rounded-full hover:bg-white/20 transition-all active:scale-90"
-              >
-                <X size={24}/>
-              </button>
-            </div>
 
-            <div className="flex-1 overflow-y-auto scrollbar-hide p-4 md:p-8">
-              {kecamatanDetails.length > 0 ? (
-                <div className="space-y-6">
-                  {kecamatanDetails.map((tx) => (
-                    <div key={tx.id} className="bg-ios-secondary-light dark:bg-ios-secondary-dark rounded-ios-lg p-6 border border-slate-200 dark:border-white/10 space-y-4">
-                      <div className="flex justify-between items-start">
-                        <div className="space-y-1">
-                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-2">
-                            <History size={12}/> Waktu Transaksi
-                          </p>
-                          <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{formatIndoDate(tx.tanggal)}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Penerima Bantuan</p>
-                          <p className="text-sm font-bold text-orange-600 dark:text-orange-400 italic truncate max-w-[200px]">{tx.penerima}</p>
-                        </div>
-                      </div>
-
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left">
-                          <thead className="text-[10px] font-bold text-slate-400 uppercase tracking-wide border-b dark:border-white/10">
-                            <tr>
-                              <th className="pb-3">Nama Logistik</th>
-                              <th className="pb-3 text-right">Jumlah</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-                            {(tx.items || []).map((item, idx) => {
-                              const p = products.find(prod => prod.id === item.productId);
-                              return (
-                                <tr key={idx}>
-                                  <td className="py-3">
-                                    <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{p?.namaBarang || '-'}</p>
-                                    <p className="text-[10px] font-medium text-slate-400 uppercase">{p?.kodeBarang || '-'}</p>
-                                  </td>
-                                  <td className="py-3 text-right">
-                                    <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{item.jumlah}</span>
-                                    <span className="text-[10px] text-slate-400 ml-1 uppercase">{p?.satuan || 'Unit'}</span>
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="py-20 text-center opacity-20">
-                  <p className="text-lg font-bold uppercase tracking-widest">NIHIL</p>
-                </div>
-              )}
-            </div>
-
-            <div className="p-6 bg-ios-secondary-light dark:bg-ios-secondary-dark border-t dark:border-white/5 flex justify-end shrink-0">
-              <button 
-                onClick={() => setSelectedKecName(null)}
-                className="w-full md:w-auto px-10 py-4 bg-ios-blue-light dark:bg-ios-blue-dark text-white font-bold text-sm rounded-ios shadow-sm active:scale-95 transition-all"
-              >
-                Tutup Rincian
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL RINCIAN PENERIMA BULANAN (TREND PENERIMA BANTUAN) */}
-      {selectedMonthIdx !== null && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[200] flex items-end md:items-center justify-center p-0 md:p-6 animate-in fade-in duration-200">
-          <div className="bg-ios-bg-light dark:bg-ios-bg-dark w-full max-w-4xl h-[90vh] md:h-auto md:max-h-[85vh] rounded-t-ios-lg md:rounded-ios-lg shadow-2xl flex flex-col overflow-hidden border border-slate-200 dark:border-white/10 animate-in slide-in-from-bottom-6 duration-200">
-            {/* Modal Header */}
-            <div className="p-5 md:p-6 border-b dark:border-white/10 flex items-center justify-between bg-gradient-to-r from-[#3b5bfd] to-indigo-600 text-white shrink-0">
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center shadow-inner">
-                  <Users size={22}/>
-                </div>
-                <div>
-                  <h3 className="text-lg md:text-xl font-black tracking-tight">
-                    Rincian Penerima: Bulan {MONTH_LABELS[selectedMonthIdx]} {selectedYear}
-                  </h3>
-                  <p className="text-[10px] font-bold opacity-85 uppercase tracking-widest mt-0.5">
-                    {monthlyTrendData[selectedMonthIdx]?.penerima || 0} Nama Penerima • {monthlyTrendData[selectedMonthIdx]?.transaksi || 0} Transaksi Penyaluran
-                  </p>
-                </div>
-              </div>
-              <button 
-                onClick={() => { setSelectedMonthIdx(null); setMonthSearchQuery(''); }}
-                className="p-2 bg-white/10 hover:bg-white/20 rounded-full transition-all active:scale-95 cursor-pointer"
-                title="Tutup"
-              >
-                <X size={20}/>
-              </button>
-            </div>
-
-            {/* Search Filter Box */}
-            <div className="p-3.5 md:px-6 border-b dark:border-white/5 bg-slate-50 dark:bg-white/5">
-              <div className="relative">
-                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"/>
-                <input 
-                  type="text"
-                  value={monthSearchQuery}
-                  onChange={(e) => setMonthSearchQuery(e.target.value)}
-                  placeholder="Cari nama penerima bantuan, alamat, atau jenis bencana..."
-                  className="w-full pl-9 pr-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#3b5bfd]"
-                />
-              </div>
-            </div>
-
-            {/* Modal Content - Recipients list */}
-            <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-3.5 scrollbar-thin">
-              {(() => {
-                const monthTxs = (monthlyTrendData[selectedMonthIdx]?.transactions || []).filter(tx => {
-                  if (!monthSearchQuery) return true;
-                  const q = monthSearchQuery.toLowerCase();
-                  return (
-                    tx.penerima?.toLowerCase().includes(q) ||
-                    tx.alamat?.toLowerCase().includes(q) ||
-                    tx.jenisBencana?.toLowerCase().includes(q)
-                  );
-                });
-
-                if (monthTxs.length === 0) {
-                  return (
-                    <div className="py-16 text-center space-y-2.5">
-                      <div className="w-14 h-14 rounded-full bg-slate-100 dark:bg-white/5 text-slate-400 flex items-center justify-center mx-auto">
-                        <Users size={24}/>
-                      </div>
-                      <p className="text-sm font-bold text-slate-600 dark:text-slate-300">
-                        {monthSearchQuery ? 'Tidak ditemukan data penerima yang cocok dengan pencarian.' : 'Belum ada transaksi penyaluran bantuan di bulan ini.'}
-                      </p>
-                      <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                        Setiap transaksi penyaluran yang dicatat pada menu Keluar dengan nama penerima akan otomatis ditampilkan di sini.
-                      </p>
-                    </div>
-                  );
-                }
-
-                return (
-                  <div className="space-y-3">
-                    {monthTxs.map((tx, idx) => (
-                      <div 
-                        key={tx.id || idx} 
-                        className="bg-ios-secondary-light dark:bg-ios-secondary-dark rounded-ios p-4 border border-slate-200 dark:border-white/10 space-y-2.5 shadow-sm"
-                      >
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-slate-100 dark:border-white/5 pb-2.5">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="w-2.5 h-2.5 rounded-full bg-[#3b5bfd] shrink-0"></span>
-                              <h4 className="text-sm md:text-base font-black text-slate-900 dark:text-slate-100">
-                                {tx.penerima || 'Penerima Tanpa Nama'}
-                              </h4>
-                            </div>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 ml-4.5">
-                              {tx.alamat || 'Alamat tidak terdata'}
+              <div className="flex-1 overflow-y-auto scrollbar-hide p-4 md:p-7">
+                {kecamatanDetails.length > 0 ? (
+                  <div className="space-y-4">
+                    {kecamatanDetails.map((tx) => (
+                      <div key={tx.id} className="bg-white dark:bg-[#101c38] rounded-2xl p-5 border border-slate-200/80 dark:border-white/10 space-y-4 shadow-xs">
+                        <div className="flex justify-between items-start gap-4">
+                          <div className="space-y-1">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1.5">
+                              <History size={12} /> Waktu Transaksi
                             </p>
+                            <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{formatIndoDate(tx.tanggal)}</p>
                           </div>
-                          <div className="flex sm:flex-col sm:items-end justify-between">
-                            <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                              {formatIndoDate(tx.tanggal)}
-                            </span>
-                            {tx.jenisBencana && (
-                              <span className="text-[9px] font-bold text-rose-500 dark:text-rose-400 mt-1 uppercase">
-                                {tx.jenisBencana}
-                              </span>
-                            )}
+                          <div className="text-right">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Penerima Bantuan</p>
+                            <p className="text-sm font-bold text-blue-600 dark:text-blue-400 truncate max-w-[200px]">{tx.penerima}</p>
                           </div>
                         </div>
 
-                        {/* Items distributed to recipient */}
                         <div className="overflow-x-auto">
                           <table className="w-full text-left">
-                            <thead className="text-[9px] font-bold text-slate-400 uppercase tracking-wider border-b dark:border-white/5">
+                            <thead className="text-[10px] font-bold text-slate-400 uppercase tracking-wide border-b border-slate-100 dark:border-white/10">
                               <tr>
-                                <th className="pb-1.5">Logistik Bantuan</th>
-                                <th className="pb-1.5 text-right">Jumlah</th>
+                                <th className="pb-2.5">Nama Logistik</th>
+                                <th className="pb-2.5 text-right">Jumlah</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 dark:divide-white/5 text-xs">
-                              {(tx.items || []).map((item, itemIdx) => {
+                            <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                              {(tx.items || []).map((item, idx) => {
                                 const p = products.find(prod => prod.id === item.productId);
                                 return (
-                                  <tr key={itemIdx}>
-                                    <td className="py-1.5">
-                                      <span className="font-bold text-slate-800 dark:text-slate-200">{p?.namaBarang || 'Item Logistik'}</span>
-                                      {p?.kodeBarang && <span className="text-[10px] font-mono text-slate-400 ml-1.5">({p.kodeBarang})</span>}
+                                  <tr key={idx}>
+                                    <td className="py-2.5">
+                                      <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{p?.namaBarang || '-'}</p>
+                                      <p className="text-[10px] font-medium text-slate-400 uppercase">{p?.kodeBarang || '-'}</p>
                                     </td>
-                                    <td className="py-1.5 text-right font-black text-slate-900 dark:text-slate-100">
-                                      {item.jumlah.toLocaleString('id-ID')} <span className="text-[10px] font-semibold text-slate-400 uppercase">{p?.satuan || 'Unit'}</span>
+                                    <td className="py-2.5 text-right tabular-nums">
+                                      <span className="text-sm font-extrabold text-slate-900 dark:text-slate-100">{item.jumlah}</span>
+                                      <span className="text-[10px] text-slate-400 ml-1 uppercase">{p?.satuan || 'Unit'}</span>
                                     </td>
                                   </tr>
                                 );
@@ -973,22 +997,186 @@ const Dashboard: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                );
-              })()}
-            </div>
+                ) : (
+                  <div className="py-20 text-center opacity-40">
+                    <p className="text-base font-bold uppercase tracking-widest">Belum Ada Data Penyaluran</p>
+                  </div>
+                )}
+              </div>
 
-            {/* Modal Footer */}
-            <div className="p-4 bg-slate-50 dark:bg-ios-secondary-dark border-t dark:border-white/5 flex justify-end shrink-0">
-              <button 
-                onClick={() => { setSelectedMonthIdx(null); setMonthSearchQuery(''); }}
-                className="w-full sm:w-auto px-6 py-2.5 bg-[#3b5bfd] hover:bg-blue-700 text-white font-bold text-xs rounded-ios shadow-sm active:scale-95 transition-all cursor-pointer"
-              >
-                Tutup Rincian
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              <div className="p-5 bg-white dark:bg-[#0f1a34] border-t border-slate-200/80 dark:border-white/10 flex justify-end shrink-0">
+                <button 
+                  onClick={() => setSelectedKecName(null)}
+                  className="w-full md:w-auto px-8 py-3 bg-gradient-to-r from-blue-700 to-blue-500 text-white font-bold text-xs rounded-xl shadow-md shadow-blue-600/20 active:scale-95 transition-all cursor-pointer"
+                >
+                  Tutup Rincian
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* MODAL RINCIAN PENERIMA BULANAN */}
+      <AnimatePresence>
+        {selectedMonthIdx !== null && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[200] flex items-end md:items-center justify-center p-0 md:p-6"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 24, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 16, scale: 0.98 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="bg-[#f8fafc] dark:bg-[#0b1428] w-full max-w-4xl h-[90vh] md:h-auto md:max-h-[85vh] rounded-t-3xl md:rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-slate-200 dark:border-white/10"
+            >
+              {/* Modal Header */}
+              <div className="p-5 md:p-6 border-b border-white/10 flex items-center justify-between bg-gradient-to-r from-[#061332] to-[#1d4ed8] text-white shrink-0">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center border border-white/20">
+                    <Users size={22} />
+                  </div>
+                  <div>
+                    <h3 className="text-lg md:text-xl font-extrabold tracking-tight">
+                      Rincian Penerima: Bulan {MONTH_LABELS[selectedMonthIdx]} {selectedYear}
+                    </h3>
+                    <p className="text-[10px] font-bold text-blue-200 uppercase tracking-widest mt-0.5 tabular-nums">
+                      {monthlyTrendData[selectedMonthIdx]?.penerima || 0} Nama Penerima • {monthlyTrendData[selectedMonthIdx]?.transaksi || 0} Transaksi Penyaluran
+                    </p>
+                  </div>
+                </div>
+                <button 
+                  onClick={() => { setSelectedMonthIdx(null); setMonthSearchQuery(''); }}
+                  className="p-2 bg-white/10 hover:bg-white/20 rounded-xl transition-all active:scale-95 cursor-pointer"
+                  title="Tutup"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              {/* Search Filter Box */}
+              <div className="p-3.5 md:px-6 border-b border-slate-200/70 dark:border-white/10 bg-white dark:bg-[#0f1a34]">
+                <div className="relative">
+                  <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input 
+                    type="text"
+                    value={monthSearchQuery}
+                    onChange={(e) => setMonthSearchQuery(e.target.value)}
+                    placeholder="Cari nama penerima bantuan, alamat, atau jenis bencana..."
+                    className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+
+              {/* Modal Content */}
+              <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-3.5 scrollbar-hide">
+                {(() => {
+                  const monthTxs = (monthlyTrendData[selectedMonthIdx]?.transactions || []).filter(tx => {
+                    if (!monthSearchQuery) return true;
+                    const q = monthSearchQuery.toLowerCase();
+                    return (
+                      tx.penerima?.toLowerCase().includes(q) ||
+                      tx.alamat?.toLowerCase().includes(q) ||
+                      tx.jenisBencana?.toLowerCase().includes(q)
+                    );
+                  });
+
+                  if (monthTxs.length === 0) {
+                    return (
+                      <div className="py-16 text-center space-y-2.5">
+                        <div className="w-14 h-14 rounded-full bg-slate-100 dark:bg-white/5 text-slate-400 flex items-center justify-center mx-auto">
+                          <Users size={24} />
+                        </div>
+                        <p className="text-sm font-bold text-slate-600 dark:text-slate-300">
+                          {monthSearchQuery ? 'Tidak ditemukan data penerima yang cocok dengan pencarian.' : 'Belum ada transaksi penyaluran bantuan di bulan ini.'}
+                        </p>
+                        <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                          Setiap transaksi penyaluran yang dicatat pada menu Keluar dengan nama penerima akan otomatis ditampilkan di sini.
+                        </p>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="space-y-3">
+                      {monthTxs.map((tx, idx) => (
+                        <div 
+                          key={tx.id || idx} 
+                          className="bg-white dark:bg-[#101c38] rounded-2xl p-4 border border-slate-200/80 dark:border-white/10 space-y-2.5 shadow-xs"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-slate-100 dark:border-white/10 pb-2.5">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0"></span>
+                                <h4 className="text-sm md:text-base font-extrabold text-slate-900 dark:text-slate-100">
+                                  {tx.penerima || 'Penerima Tanpa Nama'}
+                                </h4>
+                              </div>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 ml-4.5">
+                                {tx.alamat || 'Alamat tidak terdata'}
+                              </p>
+                            </div>
+                            <div className="flex sm:flex-col sm:items-end justify-between">
+                              <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/15 px-2.5 py-0.5 rounded-md uppercase tracking-wider">
+                                {formatIndoDate(tx.tanggal)}
+                              </span>
+                              {tx.jenisBencana && (
+                                <span className="text-[9px] font-bold text-rose-500 dark:text-rose-400 mt-1 uppercase">
+                                  {tx.jenisBencana}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-left">
+                              <thead className="text-[9px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-white/5">
+                                <tr>
+                                  <th className="pb-1.5">Logistik Bantuan</th>
+                                  <th className="pb-1.5 text-right">Jumlah</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100 dark:divide-white/5 text-xs">
+                                {(tx.items || []).map((item, itemIdx) => {
+                                  const p = products.find(prod => prod.id === item.productId);
+                                  return (
+                                    <tr key={itemIdx}>
+                                      <td className="py-1.5">
+                                        <span className="font-bold text-slate-800 dark:text-slate-200">{p?.namaBarang || 'Item Logistik'}</span>
+                                        {p?.kodeBarang && <span className="text-[10px] font-mono text-slate-400 ml-1.5">({p.kodeBarang})</span>}
+                                      </td>
+                                      <td className="py-1.5 text-right font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
+                                        {item.jumlah.toLocaleString('id-ID')} <span className="text-[10px] font-semibold text-slate-400 uppercase">{p?.satuan || 'Unit'}</span>
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* Modal Footer */}
+              <div className="p-4 bg-white dark:bg-[#0f1a34] border-t border-slate-200/80 dark:border-white/10 flex justify-end shrink-0">
+                <button 
+                  onClick={() => { setSelectedMonthIdx(null); setMonthSearchQuery(''); }}
+                  className="w-full sm:w-auto px-6 py-2.5 bg-gradient-to-r from-blue-700 to-blue-500 text-white font-bold text-xs rounded-xl shadow-md shadow-blue-600/20 active:scale-95 transition-all cursor-pointer"
+                >
+                  Tutup Rincian
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

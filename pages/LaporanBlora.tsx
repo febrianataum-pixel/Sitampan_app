@@ -272,10 +272,10 @@ const LaporanBlora: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 pb-20">
+    <div className="space-y-4 md:space-y-6 animate-in fade-in duration-500 pb-6 md:pb-20">
       {/* Header Section */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 md:gap-4">
+        <div className="hidden md:block">
           <div className="flex items-center gap-2 mb-1">
             <div className="p-1.5 bg-ios-blue-light text-white rounded-lg shadow-sm">
               <FileText size={16}/>
@@ -284,38 +284,38 @@ const LaporanBlora: React.FC = () => {
           </div>
           <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">Rekapitulasi aktivitas jumlah masuk, jumlah keluar, dan sisa stok barang.</p>
         </div>
-        <div className="flex flex-wrap gap-2 w-full md:w-auto">
+        <div className="flex items-center gap-2 w-full md:w-auto">
           <button 
             onClick={() => setIsManageModalOpen(true)}
-            className="flex-1 md:flex-none bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white px-4 py-2.5 rounded-ios flex items-center justify-center gap-2 font-bold shadow-sm transition-all active:scale-95 text-xs cursor-pointer"
+            className="flex-1 md:flex-none bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white px-3 md:px-4 py-2.5 rounded-ios flex items-center justify-center gap-1.5 font-bold shadow-sm transition-all active:scale-95 text-xs cursor-pointer min-h-[40px]"
             title="Buka menu pengaturan Hide / Show barang"
           >
             {hiddenItems.length > 0 ? (
               <>
-                <EyeOff size={16} className="text-amber-400 shrink-0" />
-                <span>Hide / Show</span>
-                <span className="bg-amber-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">
-                  {hiddenItems.length} Hide
+                <EyeOff size={15} className="text-amber-400 shrink-0" />
+                <span className="truncate">Hide/Show</span>
+                <span className="bg-amber-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full shrink-0">
+                  {hiddenItems.length}
                 </span>
               </>
             ) : (
               <>
-                <Eye size={16} className="shrink-0" />
-                <span>Hide / Show Barang</span>
+                <Eye size={15} className="shrink-0" />
+                <span>Hide / Show</span>
               </>
             )}
           </button>
           <button 
             onClick={handleExportPDF}
-            className="flex-1 md:flex-none bg-red-500 hover:bg-red-600 text-white px-5 py-2.5 rounded-ios flex items-center justify-center gap-2 font-bold shadow-sm transition-all active:scale-95 text-xs cursor-pointer"
+            className="bg-red-500 hover:bg-red-600 text-white px-4 md:px-5 py-2.5 rounded-ios flex items-center justify-center gap-1.5 font-bold shadow-sm transition-all active:scale-95 text-xs cursor-pointer min-h-[40px]"
           >
-            <Download size={16}/> PDF
+            <Download size={15}/> PDF
           </button>
           <button 
             onClick={handleExportCSV}
-            className="flex-1 md:flex-none bg-ios-secondary-light dark:bg-ios-secondary-dark border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 px-5 py-2.5 rounded-ios flex items-center justify-center gap-2 font-bold shadow-sm hover:bg-slate-50 dark:hover:bg-white/5 transition-all active:scale-95 text-xs cursor-pointer"
+            className="bg-ios-secondary-light dark:bg-ios-secondary-dark border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 px-4 md:px-5 py-2.5 rounded-ios flex items-center justify-center gap-1.5 font-bold shadow-sm hover:bg-slate-50 dark:hover:bg-white/5 transition-all active:scale-95 text-xs cursor-pointer min-h-[40px]"
           >
-            <FileText size={16}/> CSV
+            <FileText size={15}/> CSV
           </button>
         </div>
       </div>
@@ -394,44 +394,44 @@ const LaporanBlora: React.FC = () => {
       </div>
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 w-full">
-        <div className="bg-emerald-500 p-6 rounded-ios-lg text-white shadow-lg shadow-emerald-500/20 relative overflow-hidden group">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4 w-full">
+        <div className="bg-emerald-500 p-4 sm:p-6 rounded-ios-lg text-white shadow-lg shadow-emerald-500/20 relative overflow-hidden group">
           <div className="absolute -right-4 -bottom-4 opacity-10 group-hover:scale-110 transition-transform duration-700">
             <ArrowDownCircle size={120}/>
           </div>
           <div className="relative z-10">
-            <p className="text-[10px] font-bold uppercase tracking-widest opacity-70 mb-1">Total Barang Masuk</p>
-            <p className="text-3xl font-black">{totalInbound.toLocaleString('id-ID')} <span className="text-xs font-medium">Unit</span></p>
-            <p className="text-[10px] mt-2 font-medium opacity-85">Transaksi Masuk Periode Ini</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest opacity-80 mb-1">Total Masuk</p>
+            <p className="text-xl sm:text-3xl font-black">{totalInbound.toLocaleString('id-ID')} <span className="text-[11px] sm:text-xs font-medium">Unit</span></p>
+            <p className="hidden sm:block text-[10px] mt-2 font-medium opacity-85">Transaksi Masuk Periode Ini</p>
           </div>
         </div>
 
-        <div className="bg-rose-500 p-6 rounded-ios-lg text-white shadow-lg shadow-rose-500/20 relative overflow-hidden group">
+        <div className="bg-rose-500 p-4 sm:p-6 rounded-ios-lg text-white shadow-lg shadow-rose-500/20 relative overflow-hidden group">
           <div className="absolute -right-4 -bottom-4 opacity-10 group-hover:scale-110 transition-transform duration-700">
             <ArrowUpCircle size={120}/>
           </div>
           <div className="relative z-10">
-            <p className="text-[10px] font-bold uppercase tracking-widest opacity-70 mb-1">Total Barang Keluar</p>
-            <p className="text-3xl font-black">{totalOutbound.toLocaleString('id-ID')} <span className="text-xs font-medium">Unit</span></p>
-            <p className="text-[10px] mt-2 font-medium opacity-85">Transaksi Keluar Periode Ini</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest opacity-80 mb-1">Total Keluar</p>
+            <p className="text-xl sm:text-3xl font-black">{totalOutbound.toLocaleString('id-ID')} <span className="text-[11px] sm:text-xs font-medium">Unit</span></p>
+            <p className="hidden sm:block text-[10px] mt-2 font-medium opacity-85">Transaksi Keluar Periode Ini</p>
           </div>
         </div>
 
-        <div className="bg-ios-blue-light dark:bg-ios-blue-dark p-6 rounded-ios-lg text-white shadow-lg shadow-blue-500/20 relative overflow-hidden group">
+        <div className="bg-ios-blue-light dark:bg-ios-blue-dark p-4 sm:p-6 rounded-ios-lg text-white shadow-lg shadow-blue-500/20 relative overflow-hidden group">
           <div className="absolute -right-4 -bottom-4 opacity-10 group-hover:scale-110 transition-transform duration-700">
             <Package size={120}/>
           </div>
           <div className="relative z-10">
-            <p className="text-[10px] font-bold uppercase tracking-widest opacity-70 mb-1">Total Sisa Barang</p>
-            <p className="text-3xl font-black">{totalSisa.toLocaleString('id-ID')} <span className="text-xs font-medium">Unit</span></p>
-            <p className="text-[10px] mt-2 font-medium opacity-85">Stok Sedia Saat Ini</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest opacity-80 mb-1">Total Sisa</p>
+            <p className="text-xl sm:text-3xl font-black">{totalSisa.toLocaleString('id-ID')} <span className="text-[11px] sm:text-xs font-medium">Unit</span></p>
+            <p className="hidden sm:block text-[10px] mt-2 font-medium opacity-85">Stok Sedia Saat Ini</p>
           </div>
         </div>
 
-        <div className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl p-6 rounded-ios-lg border border-white/80 dark:border-white/10 shadow-sm flex flex-col justify-center">
-          <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Total Nilai Sisa</p>
-          <p className="text-xl font-black text-slate-900 dark:text-white mt-1">Rp {totalValuation.toLocaleString('id-ID')}</p>
-          <p className="text-[9px] text-slate-400 font-medium uppercase mt-1">Valuasi Sisa Barang</p>
+        <div className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl p-4 sm:p-6 rounded-ios-lg border border-white/80 dark:border-white/10 shadow-sm flex flex-col justify-center">
+          <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Nilai Sisa</p>
+          <p className="text-base sm:text-xl font-black text-slate-900 dark:text-white mt-1 break-all sm:break-normal">Rp {totalValuation.toLocaleString('id-ID')}</p>
+          <p className="hidden sm:block text-[9px] text-slate-400 font-medium uppercase mt-1">Valuasi Sisa Barang</p>
         </div>
       </div>
 
@@ -478,33 +478,31 @@ const LaporanBlora: React.FC = () => {
 
       {/* Table Section */}
       <div className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl rounded-ios-lg shadow-sm border border-white/80 dark:border-white/10 overflow-hidden w-full">
-        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 dark:border-white/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="px-3.5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 dark:border-white/5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
           {/* Tabs Filter Tampilan: Ditampilkan vs Disembunyikan */}
-          <div className="flex items-center gap-2">
-            <div className="flex p-0.5 bg-slate-100/80 dark:bg-white/5 rounded-ios border border-slate-200/60 dark:border-white/5">
-              <button
-                onClick={() => setTableTab('visible')}
-                className={`px-3.5 py-1.5 rounded-ios text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  tableTab === 'visible'
-                    ? 'bg-white dark:bg-ios-secondary-dark text-ios-blue-light dark:text-ios-blue-dark shadow-xs'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
-                }`}
-              >
-                <Eye size={13} />
-                <span>Ditampilkan ({summaryItems.length})</span>
-              </button>
-              <button
-                onClick={() => setTableTab('hidden')}
-                className={`px-3.5 py-1.5 rounded-ios text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  tableTab === 'hidden'
-                    ? 'bg-white dark:bg-ios-secondary-dark text-amber-600 dark:text-amber-400 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
-                }`}
-              >
-                <EyeOff size={13} />
-                <span>Disembunyikan / Hide ({hiddenItems.length})</span>
-              </button>
-            </div>
+          <div className="grid grid-cols-2 sm:flex p-0.5 bg-slate-100/80 dark:bg-white/5 rounded-ios border border-slate-200/60 dark:border-white/5">
+            <button
+              onClick={() => setTableTab('visible')}
+              className={`px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-ios text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                tableTab === 'visible'
+                  ? 'bg-white dark:bg-ios-secondary-dark text-ios-blue-light dark:text-ios-blue-dark shadow-xs'
+                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+              }`}
+            >
+              <Eye size={13} />
+              <span>Ditampilkan ({summaryItems.length})</span>
+            </button>
+            <button
+              onClick={() => setTableTab('hidden')}
+              className={`px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-ios text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                tableTab === 'hidden'
+                  ? 'bg-white dark:bg-ios-secondary-dark text-amber-600 dark:text-amber-400 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+              }`}
+            >
+              <EyeOff size={13} />
+              <span>Hide ({hiddenItems.length})</span>
+            </button>
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
@@ -519,7 +517,7 @@ const LaporanBlora: React.FC = () => {
             )}
             <button
               onClick={() => setIsManageModalOpen(true)}
-              className="bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 px-3.5 py-1.5 rounded-ios font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+              className="flex-1 sm:flex-none justify-center bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 px-3.5 py-2 sm:py-1.5 rounded-ios font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
             >
               <Filter size={13} /> Kelola Hide & Show
             </button>

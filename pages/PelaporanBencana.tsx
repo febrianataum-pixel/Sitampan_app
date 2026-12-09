@@ -1393,9 +1393,9 @@ const PelaporanBencana: React.FC = () => {
 
   // LIST VIEW
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
+    <div className="space-y-4 md:space-y-6">
+      <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 md:gap-4">
+        <div className="hidden md:block">
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
               Pelaporan Bencana
@@ -1409,52 +1409,61 @@ const PelaporanBencana: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full md:w-auto">
           <button
             type="button"
             onClick={() => navigate('/dashboard/berita-acara')}
-            className="flex items-center justify-center gap-2 bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-ios font-bold shadow-sm hover:bg-slate-50 dark:hover:bg-white/5 transition-all text-xs cursor-pointer whitespace-nowrap shrink-0"
+            className="flex items-center justify-center gap-1.5 sm:gap-2 bg-white dark:bg-[#0f1a34] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 px-3 sm:px-4 py-2.5 rounded-xl font-bold shadow-xs hover:bg-slate-50 dark:hover:bg-white/5 transition-all active:scale-95 text-xs cursor-pointer whitespace-nowrap"
           >
-            <FileText size={16} className="text-blue-600 dark:text-blue-400" />
-            <span>Menu BA & Laporan</span>
+            <FileText size={15} className="text-blue-600 dark:text-blue-400 shrink-0" />
+            <span className="truncate">Menu BA & Laporan</span>
           </button>
           {hasPermission('pelaporan_bencana', 'add') && (
             <button
               type="button"
               onClick={handleOpenCreate}
-              className="flex items-center justify-center gap-2 text-white px-5 py-2 rounded-ios font-bold shadow-sm text-xs transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+              className="flex items-center justify-center gap-1.5 sm:gap-2 text-white px-3 sm:px-5 py-2.5 rounded-xl font-bold shadow-sm text-xs transition-all active:scale-95 cursor-pointer whitespace-nowrap"
               style={{ backgroundColor: settings.themeColor }}
             >
-              <Plus size={18} />
-              <span>Buat Laporan Bencana</span>
+              <Plus size={16} className="shrink-0" />
+              <span className="truncate">Buat Laporan</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Filter & Table Card */}
-      <div className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl rounded-ios-lg border border-white/80 dark:border-white/10 shadow-sm overflow-hidden theme-transition w-full">
-        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 dark:border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Filter & Data Container */}
+      <div className="bg-white dark:bg-[#0f1a34] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-[0_6px_24px_rgba(15,23,42,0.03)] overflow-hidden theme-transition w-full">
+        <div className="px-3.5 sm:px-5 py-3.5 border-b border-slate-100 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="relative flex-1 max-w-md">
-            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              placeholder="Cari jenis bencana, desa, kecamatan, nama korban..."
+              placeholder="Cari bencana, desa, kecamatan, korban..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full text-xs font-bold bg-slate-100/80 dark:bg-white/5 border border-slate-200/60 dark:border-white/10 rounded-ios pl-9 pr-4 py-2.5 outline-none focus:ring-2 focus:ring-blue-500/20 text-slate-800 dark:text-slate-100"
+              className="w-full text-xs font-semibold bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 rounded-xl pl-9 pr-8 py-2.5 outline-none focus:ring-2 focus:ring-blue-500/20 text-slate-800 dark:text-slate-100"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
+              >
+                <X size={14} />
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
             <select
               value={filterMonth}
               onChange={e => setFilterMonth(e.target.value)}
-              className="text-xs font-bold bg-slate-100/80 dark:bg-white/5 border border-slate-200/60 dark:border-white/10 rounded-ios px-3 py-2.5 outline-none text-slate-800 dark:text-slate-200"
+              className="flex-1 sm:flex-none text-xs font-bold bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2.5 outline-none text-slate-800 dark:text-slate-200 cursor-pointer"
             >
-              <option value="All">Semua Bulan</option>
+              <option value="All" className="bg-white dark:bg-slate-900">Semua Bulan</option>
               {MONTHS.map((m, idx) => (
-                <option key={m} value={idx.toString()}>
+                <option key={m} value={idx.toString()} className="bg-white dark:bg-slate-900">
                   {m}
                 </option>
               ))}
@@ -1466,15 +1475,166 @@ const PelaporanBencana: React.FC = () => {
                   setSearchQuery('');
                   setFilterMonth('All');
                 }}
-                className="px-3 py-2.5 rounded-ios bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 text-xs font-bold cursor-pointer"
+                className="px-3 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold cursor-pointer shrink-0"
               >
                 Reset
               </button>
             )}
+            <div className="px-2.5 py-2.5 rounded-xl bg-slate-100/80 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 text-[11px] font-bold text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap shrink-0">
+              {filteredReports.length} data
+            </div>
           </div>
         </div>
 
-        <div className="overflow-x-auto w-full">
+        {/* MOBILE CARD VIEW */}
+        <div className="md:hidden p-3 space-y-3 bg-slate-50/60 dark:bg-black/15">
+          {filteredReports.map((report) => {
+            const linked = getLinkedOutboundsForReport(report);
+            const { items: aidItems, grandTotal } = aggregateAidItems(linked, products);
+            const totalWarga = (report.dampakBencana || []).reduce(
+              (acc, d) => acc + (Number(d.jumlahWargaTerdampak) || 0),
+              0
+            );
+            const totalRumah = (report.dampakBencana || []).reduce(
+              (acc, d) => acc + (Number(d.jumlahRumahTerdampak) || 0),
+              0
+            );
+            const korbanNames = (report.dampakBencana || [])
+              .map(d => d.namaKorban)
+              .filter(Boolean)
+              .join(', ');
+            const docCount = collectReportDocumentationPhotos(report, linked).length;
+
+            return (
+              <div
+                key={report.id}
+                className="bg-white dark:bg-[#101c38] rounded-2xl p-4 border border-slate-200/80 dark:border-white/10 shadow-xs space-y-3"
+              >
+                {/* Header: Jenis Bencana & Tanggal */}
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="min-w-0">
+                    <h4 className="font-extrabold text-sm text-slate-900 dark:text-white leading-snug">
+                      {report.jenisBencana}
+                    </h4>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1">
+                      <MapPin size={12} className="shrink-0 text-blue-500" />
+                      <span className="truncate">Ds. {report.desa || '-'}, Kec. {report.kecamatan || '-'}</span>
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                      {formatIndoDate(report.tanggalKejadian)}
+                    </p>
+                    {report.jamKejadian && (
+                      <p className="text-[10px] text-slate-400">{report.jamKejadian}</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Victim Names */}
+                {korbanNames && (
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-white/[0.04] px-3 py-1.5 rounded-xl truncate">
+                    <span className="font-semibold text-slate-400 mr-1">Korban:</span>
+                    <span className="font-bold">{korbanNames}</span>
+                  </p>
+                )}
+
+                {/* Metrics Grid */}
+                <div className="grid grid-cols-2 gap-2 text-[11px] pt-0.5">
+                  <div className="bg-slate-50/80 dark:bg-white/[0.03] rounded-xl p-2.5 border border-slate-100 dark:border-white/5">
+                    <p className="text-[10px] font-semibold text-slate-400">Dampak Bencana</p>
+                    <p className="font-extrabold text-slate-800 dark:text-slate-100 mt-0.5 tabular-nums">
+                      {totalWarga} Warga · {totalRumah} Rumah
+                    </p>
+                  </div>
+                  <div className="bg-slate-50/80 dark:bg-white/[0.03] rounded-xl p-2.5 border border-slate-100 dark:border-white/5">
+                    <p className="text-[10px] font-semibold text-slate-400">Bantuan Logistik</p>
+                    {linked.length > 0 ? (
+                      <p className="font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums truncate">
+                        Rp {grandTotal.toLocaleString('id-ID')}
+                      </p>
+                    ) : (
+                      <p className="font-bold text-amber-600 dark:text-amber-400 mt-0.5">
+                        0 item disalurkan
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Secondary info line if linked or has docs */}
+                {(linked.length > 0 || docCount > 0) && (
+                  <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500 dark:text-slate-400 px-0.5">
+                    <span>
+                      {linked.length > 0 ? `${linked.length} pengeluaran · ${aidItems.length} jenis barang` : 'Belum tertaut pengeluaran'}
+                    </span>
+                    {docCount > 0 && (
+                      <span className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-bold">
+                        <ImageIcon size={11} /> {docCount} Foto
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* Card Actions */}
+                <div className="flex items-center gap-2 pt-2.5 border-t border-slate-100 dark:border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPreviewReport(report);
+                      setViewMode('preview');
+                    }}
+                    className="flex-1 min-h-[38px] px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+                  >
+                    <Eye size={14} />
+                    <span>Lihat / PDF</span>
+                  </button>
+                  {hasPermission('pelaporan_bencana', 'edit') && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEdit(report)}
+                      className="min-h-[38px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+                    >
+                      <Edit2 size={14} />
+                      <span>Edit</span>
+                    </button>
+                  )}
+                  {hasPermission('pelaporan_bencana', 'delete') && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteReport(report)}
+                      className="min-h-[38px] min-w-[38px] p-2 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-500 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
+                      title="Hapus Laporan"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          {filteredReports.length === 0 && (
+            <div className="py-12 px-4 text-center text-slate-400 dark:text-slate-500">
+              <AlertTriangle size={28} className="mx-auto mb-2 opacity-40" />
+              <p className="font-semibold text-sm">
+                Belum ada pelaporan bencana pada periode ini.
+              </p>
+              {hasPermission('pelaporan_bencana', 'add') && (
+                <button
+                  type="button"
+                  onClick={handleOpenCreate}
+                  className="mt-3 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-white text-xs font-bold cursor-pointer"
+                  style={{ backgroundColor: settings.themeColor }}
+                >
+                  <Plus size={14} /> Buat Laporan Pertama
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* DESKTOP TABLE VIEW */}
+        <div className="hidden md:block overflow-x-auto w-full">
           <table className="w-full text-left text-sm min-w-[760px]">
             <thead className="bg-slate-50/70 dark:bg-white/5 text-slate-500 dark:text-slate-400 font-bold text-[10px] border-b dark:border-white/5 uppercase tracking-wide">
               <tr>

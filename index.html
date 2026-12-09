@@ -39,34 +39,34 @@
               urbanist: ['Urbanist', 'sans-serif'],
             },
             colors: {
-              'true-black': '#000000',
-              'surface-dark': '#131b2e',
+              'true-black': '#02050d',
+              'surface-dark': '#0b1428',
               'ios-blue': {
-                light: '#3758f9',
-                dark: '#4f75ff',
+                light: '#2563eb',
+                dark: '#3b82f6',
               },
               'ios-gray': {
                 light: '#64748b',
                 dark: '#94a3b8',
               },
               'ios-bg': {
-                light: '#eef3fd',
-                dark: '#0a0f1d',
+                light: '#f4f7fc',
+                dark: '#091124',
               },
               'ios-secondary': {
                 light: '#ffffff',
-                dark: '#131b2e',
+                dark: '#101b36',
               }
             },
             borderRadius: {
               'ios': '16px',
-              'ios-lg': '24px',
-              'ios-xl': '32px',
+              'ios-lg': '22px',
+              'ios-xl': '28px',
             },
             boxShadow: {
-              'soft': '0 8px 30px rgba(0, 0, 0, 0.04)',
-              'soft-lg': '0 12px 40px rgba(0, 0, 0, 0.06)',
-              'glow': '0 0 25px rgba(55, 88, 249, 0.25)',
+              'soft': '0 8px 30px rgba(2, 6, 23, 0.05)',
+              'soft-lg': '0 16px 45px rgba(2, 6, 23, 0.08)',
+              'glow': '0 0 28px rgba(37, 99, 235, 0.35)',
             }
           }
         }
@@ -107,7 +107,10 @@
             }
         }
         body { 
-            background: linear-gradient(135deg, #dbe5fb 0%, #eef3fd 45%, #d6e2fa 100%);
+            background: radial-gradient(circle at 88% 12%, rgba(37, 99, 235, 0.42) 0%, transparent 45%),
+                        radial-gradient(circle at 12% 85%, rgba(29, 78, 216, 0.28) 0%, transparent 50%),
+                        linear-gradient(135deg, #02050d 0%, #061332 45%, #0c2666 100%);
+            background-attachment: fixed;
             min-height: 100vh;
             margin: 0;
             padding: 0;
@@ -115,13 +118,16 @@
         }
         
         .dark body {
-            background: linear-gradient(135deg, #0a0f1d 0%, #10172a 50%, #1e1b4b 100%);
+            background: radial-gradient(circle at 88% 12%, rgba(37, 99, 235, 0.34) 0%, transparent 45%),
+                        radial-gradient(circle at 12% 85%, rgba(30, 64, 175, 0.22) 0%, transparent 50%),
+                        linear-gradient(135deg, #010308 0%, #040d24 50%, #091d52 100%);
+            background-attachment: fixed;
         }
         
         #splash-screen {
             position: fixed;
             inset: 0;
-            background: #000000;
+            background: radial-gradient(circle at 50% 45%, rgba(29, 78, 216, 0.28) 0%, #02050d 68%);
             z-index: 9999;
             display: flex;
             flex-direction: column;
@@ -136,7 +142,7 @@
             height: auto;
             opacity: 0;
             transform: scale(0.8);
-            filter: drop-shadow(0 0 30px rgba(59, 130, 246, 0.4));
+            filter: drop-shadow(0 0 32px rgba(37, 99, 235, 0.45));
         }
 
         .logo-animate {
@@ -150,8 +156,8 @@
         }
 
         @keyframes splash-pulse {
-            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 20px rgba(59, 130, 246, 0.3)); }
-            50% { transform: scale(1.03); filter: drop-shadow(0 0 40px rgba(59, 130, 246, 0.5)); }
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 22px rgba(37, 99, 235, 0.35)); }
+            50% { transform: scale(1.03); filter: drop-shadow(0 0 42px rgba(59, 130, 246, 0.6)); }
         }
 
         #splash-screen.fade-out {
@@ -185,7 +191,7 @@
         }
     </style>
 </head>
-<body class="bg-slate-50 dark:bg-true-black text-slate-900 dark:text-slate-100 overflow-x-hidden">
+<body class="bg-[#02050d] text-slate-900 dark:text-slate-100 overflow-x-hidden">
     <!-- Splash Screen Overlay -->
     <div id="splash-screen">
         <img id="splash-logo" src="https://raw.githubusercontent.com/stackblitz/stackblitz-images/main/sitampan-logo.png" alt="SITAMPAN">

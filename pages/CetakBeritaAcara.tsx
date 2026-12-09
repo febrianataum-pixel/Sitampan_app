@@ -966,9 +966,9 @@ const CetakBeritaAcara: React.FC = () => {
   const totalPhotosInMonth = filteredOutbound.reduce((acc, tx) => acc + (tx.images?.length || 0), 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
+    <div className="space-y-4 md:space-y-6">
+      <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 md:gap-4">
+        <div className="hidden md:block">
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Berita Acara & Laporan Kebencanaan</h2>
             <span className="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 font-extrabold text-[11px] border border-blue-200/50 dark:border-blue-800/40">
@@ -977,39 +977,39 @@ const CetakBeritaAcara: React.FC = () => {
           </div>
           <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">Buat dokumen serah terima resmi (BAST) atau unduh PDF Laporan Kebencanaan untuk Kementerian.</p>
         </div>
-        <div className="flex gap-2 w-full sm:w-auto">
-          <button onClick={() => handleOpenEditor('BA')} className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-ios-secondary-light dark:bg-ios-secondary-dark border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 px-4 py-2.5 rounded-ios font-bold text-[10px] uppercase tracking-wide shadow-sm active:scale-95 transition-all cursor-pointer"><Settings size={16}/> Template BA</button>
-          <button onClick={() => handleOpenEditor('LAPORAN')} className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-ios-secondary-light dark:bg-ios-secondary-dark border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 px-4 py-2.5 rounded-ios font-bold text-[10px] uppercase tracking-wide shadow-sm active:scale-95 transition-all cursor-pointer"><Settings size={16}/> Template Laporan</button>
+        <div className="grid grid-cols-2 sm:flex gap-2 w-full md:w-auto">
+          <button onClick={() => handleOpenEditor('BA')} className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-white dark:bg-[#0f1a34] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 px-3.5 py-2.5 rounded-xl font-bold text-xs shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap"><Settings size={15}/> Template BA</button>
+          <button onClick={() => handleOpenEditor('LAPORAN')} className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-white dark:bg-[#0f1a34] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 px-3.5 py-2.5 rounded-xl font-bold text-xs shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap"><Settings size={15}/> Template Laporan</button>
         </div>
       </div>
 
-      <div className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl rounded-ios-lg shadow-sm border border-white/80 dark:border-white/10 overflow-hidden theme-transition w-full">
-        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 dark:border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center gap-2">
-            <span>Daftar Berita Acara & Laporan Kebencanaan</span>
-            <span className="px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 font-extrabold text-[10px] normal-case">Tahun {selectedYear}</span>
+      <div className="bg-white dark:bg-[#0f1a34] rounded-2xl shadow-[0_6px_24px_rgba(15,23,42,0.03)] border border-slate-200/80 dark:border-white/10 overflow-hidden theme-transition w-full">
+        <div className="px-3.5 sm:px-5 py-3.5 border-b border-slate-100 dark:border-white/10 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
+            <span>Dokumen Penyaluran</span>
+            <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 font-extrabold text-[10px] tabular-nums">
+              {sortedOutbound.length}
+            </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          <div className="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
             {/* Filter Bulan */}
-            <div className="flex-1 sm:flex-initial min-w-[160px]">
-              <select
-                className="w-full text-xs font-bold bg-slate-100/80 dark:bg-white/5 border border-slate-200/60 dark:border-white/5 rounded-ios px-3 py-2 outline-none focus:ring-2 focus:ring-ios-blue-light/10 text-slate-800 dark:text-slate-200"
-                value={filterMonth}
-                onChange={(e) => setFilterMonth(e.target.value)}
-              >
-                <option value="All">Semua Bulan</option>
-                {MONTHS.map((label, idx) => (
-                  <option key={idx} value={idx.toString()}>{label}</option>
-                ))}
-              </select>
-            </div>
+            <select
+              className="flex-1 sm:flex-none min-w-[140px] text-xs font-bold bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500/20 text-slate-800 dark:text-slate-200 cursor-pointer"
+              value={filterMonth}
+              onChange={(e) => setFilterMonth(e.target.value)}
+            >
+              <option value="All" className="bg-white dark:bg-slate-900">Semua Bulan</option>
+              {MONTHS.map((label, idx) => (
+                <option key={idx} value={idx.toString()} className="bg-white dark:bg-slate-900">{label}</option>
+              ))}
+            </select>
             {filterMonth !== 'All' && (
               <>
                 <button
                   type="button"
                   onClick={handleDownloadMonthlyBAZip}
                   disabled={zipProgress !== null || filteredOutbound.length === 0}
-                  className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white transition-all rounded-ios font-bold text-[10px] uppercase flex items-center gap-1.5 shadow-sm shadow-blue-500/20 active:scale-95 disabled:opacity-50 cursor-pointer"
+                  className="hidden sm:flex px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white transition-all rounded-xl font-bold text-[10px] uppercase items-center gap-1.5 shadow-sm active:scale-95 disabled:opacity-50 cursor-pointer"
                   title="Download semua Berita Acara bulan ini (ZIP)"
                 >
                   <FileText size={12} /> Download BA
@@ -1018,7 +1018,7 @@ const CetakBeritaAcara: React.FC = () => {
                   type="button"
                   onClick={handleDownloadMonthlyPhotosZip}
                   disabled={zipProgress !== null || totalPhotosInMonth === 0}
-                  className="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white transition-all rounded-ios font-bold text-[10px] uppercase flex items-center gap-1.5 shadow-sm shadow-amber-500/20 active:scale-95 disabled:opacity-50 cursor-pointer"
+                  className="hidden sm:flex px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white transition-all rounded-xl font-bold text-[10px] uppercase items-center gap-1.5 shadow-sm active:scale-95 disabled:opacity-50 cursor-pointer"
                   title="Download semua Foto bulan ini (ZIP)"
                 >
                   <ImageIcon size={12} /> Download Foto ({totalPhotosInMonth})
@@ -1026,7 +1026,7 @@ const CetakBeritaAcara: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFilterMonth('All')}
-                  className="px-3 py-2 bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 hover:text-red-700 hover:bg-red-100 transition-all rounded-ios font-bold text-[10px] uppercase flex items-center gap-1.5 border border-red-100 dark:border-red-900/30 cursor-pointer"
+                  className="px-3 py-2 bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-all rounded-xl font-bold text-[11px] flex items-center gap-1 border border-rose-200/70 dark:border-rose-500/25 cursor-pointer shrink-0"
                   title="Reset Filter"
                 >
                   <X size={12} /> Reset
@@ -1038,61 +1038,140 @@ const CetakBeritaAcara: React.FC = () => {
 
         {/* Banner Aksi Download Bulanan Berupa ZIP ketika Bulan Dipilih */}
         {filterMonth !== 'All' && (
-          <div className="px-4 sm:px-6 py-3.5 bg-gradient-to-r from-blue-50/95 via-indigo-50/80 to-blue-50/95 dark:from-blue-950/40 dark:via-indigo-950/30 dark:to-blue-950/40 border-b border-blue-100 dark:border-blue-900/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in slide-in-from-top-1 duration-200">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/25 shrink-0">
-                <Archive size={18} />
+          <div className="px-3.5 sm:px-5 py-3 bg-gradient-to-r from-blue-50/95 via-indigo-50/80 to-blue-50/95 dark:from-blue-950/40 dark:via-indigo-950/30 dark:to-blue-950/40 border-b border-blue-100 dark:border-blue-900/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                <Archive size={16} />
               </div>
               <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                    Download Bulanan: Bulan {selectedMonthName} {selectedYear}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs font-extrabold text-slate-900 dark:text-white">
+                    Arsip ZIP {selectedMonthName} {selectedYear}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-bold text-[10px]">
-                    {filteredOutbound.length} Dokumen
+                  <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400">
+                    · {filteredOutbound.length} Dokumen
                   </span>
                   {totalPhotosInMonth > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 font-bold text-[10px]">
-                      {totalPhotosInMonth} Foto Dokumentasi
+                    <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                      · {totalPhotosInMonth} Foto
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium mt-0.5">
-                  Arsip otomatis Berita Acara dan Foto Dokumentasi bulan {selectedMonthName} dalam format ZIP siap unduh.
-                </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={handleDownloadMonthlyBAZip}
                 disabled={zipProgress !== null || filteredOutbound.length === 0}
-                className="flex-1 sm:flex-none px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-xs rounded-ios flex items-center justify-center gap-2 shadow-sm shadow-blue-500/25 transition-all cursor-pointer disabled:opacity-50"
+                className="px-3 sm:px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer disabled:opacity-50"
                 title={`Unduh seluruh Berita Acara bulan ${selectedMonthName} (ZIP)`}
               >
-                <FileText size={15} />
-                <span>Download BA (ZIP)</span>
+                <FileText size={14} />
+                <span>BA (ZIP)</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleDownloadMonthlyPhotosZip}
                 disabled={zipProgress !== null || totalPhotosInMonth === 0}
-                className="flex-1 sm:flex-none px-4 py-2 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold text-xs rounded-ios flex items-center justify-center gap-2 shadow-sm shadow-amber-500/25 transition-all cursor-pointer disabled:opacity-50"
+                className="px-3 sm:px-4 py-2 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer disabled:opacity-50"
                 title={totalPhotosInMonth === 0 ? "Tidak ada foto di bulan ini" : `Unduh ${totalPhotosInMonth} foto dokumentasi (ZIP)`}
               >
-                <ImageIcon size={15} />
-                <span>Download Foto (ZIP)</span>
-                <span className="px-1.5 py-0.5 bg-black/20 text-white rounded-full text-[10px] font-bold">
-                  {totalPhotosInMonth}
-                </span>
+                <ImageIcon size={14} />
+                <span>Foto ({totalPhotosInMonth})</span>
               </button>
             </div>
           </div>
         )}
 
-        <div className="overflow-x-auto w-full">
+        {/* MOBILE CARD VIEW */}
+        <div className="md:hidden p-3 space-y-3 bg-slate-50/60 dark:bg-black/15">
+          {sortedOutbound.map((o) => {
+            const linkedReport = findLinkedReportForTx(o);
+            const photoCount = o.images?.length || 0;
+            return (
+              <div
+                key={o.id}
+                className="bg-white dark:bg-[#101c38] rounded-2xl p-4 border border-slate-200/80 dark:border-white/10 shadow-xs space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="min-w-0">
+                    <h4 className="font-extrabold text-sm text-slate-900 dark:text-white leading-snug">
+                      {o.penerima}
+                    </h4>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                      {o.alamat || '-'}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                      {formatIndoDate(o.tanggal)}
+                    </p>
+                    {linkedReport && (
+                      <p className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center justify-end gap-1 mt-0.5">
+                        <CheckCircle2 size={10} /> Tertaut Laporan
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-slate-100 dark:border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => { setDocType('BA'); setSelectedTx(o); }}
+                    className="min-h-[38px] px-2 py-2 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold text-xs flex items-center justify-center gap-1 active:scale-95 transition-all cursor-pointer"
+                  >
+                    <FileText size={13} />
+                    <span>BAST</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setDocType('LAPORAN'); setSelectedTx(o); }}
+                    className="min-h-[38px] px-2 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold text-xs flex items-center justify-center gap-1 active:scale-95 transition-all cursor-pointer"
+                  >
+                    {linkedReport && <CheckCircle2 size={12} className="shrink-0" />}
+                    <span>Laporan</span>
+                  </button>
+                  {photoCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadDocumentationJPG(o)}
+                      disabled={isDownloadingDoc}
+                      className="min-h-[38px] px-2 py-2 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold text-xs flex items-center justify-center gap-1 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      {isDownloadingDoc && downloadingTxId === o.id ? (
+                        <Loader2 size={13} className="animate-spin" />
+                      ) : (
+                        <Download size={13} />
+                      )}
+                      <span>Foto ({photoCount})</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled
+                      className="min-h-[38px] px-2 py-2 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-400 dark:text-slate-600 font-bold text-xs flex items-center justify-center gap-1 opacity-60 cursor-not-allowed"
+                    >
+                      <Download size={13} />
+                      <span>Foto (0)</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          {sortedOutbound.length === 0 && (
+            <div className="py-12 px-4 text-center text-slate-400 dark:text-slate-500">
+              <p className="font-semibold text-sm">Tidak ada transaksi ditemukan pada filter bulan ini.</p>
+            </div>
+          )}
+        </div>
+
+        {/* DESKTOP TABLE VIEW */}
+        <div className="hidden md:block overflow-x-auto w-full">
           <table className="w-full text-left text-sm min-w-full">
             <thead className="bg-slate-50/70 dark:bg-white/5 text-slate-500 dark:text-slate-400 font-bold text-[10px] border-b dark:border-white/5 uppercase tracking-wide">
               <tr>

@@ -809,25 +809,25 @@ const Profile: React.FC = () => {
   const suggestedRedirectUri = `${currentOrigin}/api/auth/callback`;
 
   return (
-    <div className="w-full max-w-6xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-5 duration-500 pb-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-white/5 pb-4">
-        <div>
+    <div className="w-full max-w-6xl mx-auto space-y-4 md:space-y-6 animate-in fade-in slide-in-from-bottom-5 duration-500 pb-6 md:pb-20">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4 border-b border-slate-200 dark:border-white/5 pb-3 md:pb-4">
+        <div className="hidden md:block">
           <h2 className="text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Profil Pengguna</h2>
           <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">Informasi akun, kustomisasi identitas, backup database, dan otoritas hak akses.</p>
         </div>
         
         {/* Tab Buttons */}
-        <div className="flex flex-wrap bg-slate-100 dark:bg-white/5 p-1 rounded-ios gap-1">
+        <div className="flex overflow-x-auto sm:flex-wrap scrollbar-hide bg-slate-100 dark:bg-white/5 p-1 rounded-ios gap-1 w-full md:w-auto">
           <button 
             onClick={() => setActiveTab('koneksi')} 
-            className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-ios transition-all ${activeTab === 'koneksi' ? 'bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
+            className={`whitespace-nowrap shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs font-bold rounded-ios transition-all ${activeTab === 'koneksi' ? 'bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
           >
             <Cloud size={14} /> Koneksi Akun
           </button>
 
           <button 
             onClick={() => setActiveTab('backup_restore')} 
-            className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-ios transition-all ${activeTab === 'backup_restore' ? 'bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
+            className={`whitespace-nowrap shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs font-bold rounded-ios transition-all ${activeTab === 'backup_restore' ? 'bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
           >
             <Database size={14} /> Backup & Restore
           </button>
@@ -835,7 +835,7 @@ const Profile: React.FC = () => {
           {canEditBranding && (
             <button 
               onClick={() => setActiveTab('branding')} 
-              className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-ios transition-all ${activeTab === 'branding' ? 'bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
+              className={`whitespace-nowrap shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs font-bold rounded-ios transition-all ${activeTab === 'branding' ? 'bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
             >
               <Settings size={14} /> Branding & Konfigurasi
             </button>
@@ -844,7 +844,7 @@ const Profile: React.FC = () => {
           {isPrimaryAdmin && (
             <button 
               onClick={() => setActiveTab('otoritas')} 
-              className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-ios transition-all ${activeTab === 'otoritas' ? 'bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
+              className={`whitespace-nowrap shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs font-bold rounded-ios transition-all ${activeTab === 'otoritas' ? 'bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
             >
               <ShieldCheck size={14} /> Otoritas User
             </button>

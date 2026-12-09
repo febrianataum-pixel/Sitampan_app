@@ -467,9 +467,9 @@ const RekapIndikator: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-20">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-2">
-        <div className="flex items-center gap-3">
+    <div className="space-y-4 md:space-y-6 pb-6 md:pb-20">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 md:mb-2">
+        <div className="hidden md:flex items-center gap-3">
           <div className="p-2 rounded-ios bg-ios-blue-light/10 text-ios-blue-light dark:bg-ios-blue-dark/10 dark:text-ios-blue-dark">
             <LayoutDashboard size={24} />
           </div>
@@ -480,9 +480,9 @@ const RekapIndikator: React.FC = () => {
         </div>
         <button 
           onClick={() => setIsFilterOpen(!isFilterOpen)}
-          className={`flex items-center gap-2 px-4 py-2 rounded-ios font-bold text-sm transition-all ${isFilterOpen ? 'bg-ios-blue-light text-white' : 'bg-white dark:bg-ios-secondary-dark text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/5 shadow-sm'}`}
+          className={`w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 md:py-2 rounded-ios font-bold text-xs md:text-sm transition-all min-h-[40px] ${isFilterOpen ? 'bg-ios-blue-light text-white' : 'bg-white dark:bg-ios-secondary-dark text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/5 shadow-sm'}`}
         >
-          <Filter size={18} />
+          <Filter size={16} />
           ULTIMATE FILTER
           <ChevronDown size={16} className={`transition-transform duration-300 ${isFilterOpen ? 'rotate-180' : ''}`} />
         </button>

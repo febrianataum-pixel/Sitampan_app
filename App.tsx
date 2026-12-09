@@ -1,5 +1,6 @@
 import React, { useState, useEffect, createContext, useContext, useRef } from 'react';
 import { HashRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
+import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 
 import { 
   Database, 
@@ -32,6 +33,8 @@ import {
   Sparkles,
   LayoutGrid,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   DoorOpen,
   AlertTriangle
 } from 'lucide-react';
@@ -149,8 +152,8 @@ export const useInventory = () => {
 };
 
 const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
-  const { settings, isCloudConnected, isRescuing, toggleTheme, syncError, user, logout, userPermissions, hasPermission, selectedYear, setSelectedYear } = useInventory();
+  const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
+  const { settings, isCloudConnected, isRescuing, toggleTheme, syncError, user, logout, hasPermission, selectedYear, setSelectedYear } = useInventory();
   const location = useLocation();
   const todayFormatted = formatIndoDate(new Date().toISOString().split('T')[0]);
 
@@ -167,21 +170,34 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const firstName = user?.displayName ? user.displayName.split(' ')[0] : (settings.adminName ? settings.adminName.split(' ')[0] : 'Admin');
 
   const allMenuItems = [
-    { name: 'Dashboard', fullName: 'Dashboard Monitoring', path: '/dashboard', icon: <LayoutDashboard size={21} />, key: 'dashboard' },
-    { name: 'Database', fullName: 'Database Barang', path: '/dashboard/database', icon: <Database size={21} />, key: 'database' },
-    { name: 'Masuk', fullName: 'Barang Masuk', path: '/dashboard/masuk', icon: <ArrowDownCircle size={21} />, key: 'masuk' },
-    { name: 'Pelaporan Bencana', fullName: 'Pelaporan Bencana', path: '/dashboard/pelaporan-bencana', icon: <AlertTriangle size={21} />, key: 'pelaporan_bencana' },
-    { name: 'Keluar', fullName: 'Barang Keluar', path: '/dashboard/keluar', icon: <ArrowUpCircle size={21} />, key: 'keluar' },
-    { name: 'Berita Acara', fullName: 'Berita Acara', path: '/dashboard/berita-acara', icon: <FileText size={21} />, key: 'berita_acara' },
-    { name: 'Stok', fullName: 'Stok Barang', path: '/dashboard/stok', icon: <BarChart3 size={21} />, key: 'stok' },
-    { name: 'Laporan', fullName: 'Laporan Logistik', path: '/dashboard/laporan-blora', icon: <FileText size={21} />, key: 'laporan' },
-    { name: 'Dokumen', fullName: 'Dokumen & Lampiran', path: '/dashboard/dokumen', icon: <Package size={21} />, key: 'dokumen' },
-    { name: 'Rekap', fullName: 'Rekapitulasi Bulanan', path: '/dashboard/rekap', icon: <CalendarDays size={21} />, key: 'rekap' },
-    { name: 'Indikator', fullName: 'Indikator Kinerja', path: '/dashboard/rekap-indikator', icon: <PieChart size={21} />, key: 'indikator' },
-    { name: 'Profil', fullName: 'Profil Pengguna', path: '/dashboard/profile', icon: <UserCircle size={21} />, key: 'profile' },
+    { name: 'Dashboard', fullName: 'Dashboard Monitoring', path: '/dashboard', icon: <LayoutDashboard size={19} />, key: 'dashboard' },
+    { name: 'Database', fullName: 'Database Barang', path: '/dashboard/database', icon: <Database size={19} />, key: 'database' },
+    { name: 'Masuk', fullName: 'Barang Masuk', path: '/dashboard/masuk', icon: <ArrowDownCircle size={19} />, key: 'masuk' },
+    { name: 'Pelaporan Bencana', fullName: 'Pelaporan Bencana', path: '/dashboard/pelaporan-bencana', icon: <AlertTriangle size={19} />, key: 'pelaporan_bencana' },
+    { name: 'Keluar', fullName: 'Barang Keluar', path: '/dashboard/keluar', icon: <ArrowUpCircle size={19} />, key: 'keluar' },
+    { name: 'Berita Acara', fullName: 'Berita Acara', path: '/dashboard/berita-acara', icon: <FileText size={19} />, key: 'berita_acara' },
+    { name: 'Stok', fullName: 'Stok Barang', path: '/dashboard/stok', icon: <BarChart3 size={19} />, key: 'stok' },
+    { name: 'Laporan', fullName: 'Laporan Logistik', path: '/dashboard/laporan-blora', icon: <FileText size={19} />, key: 'laporan' },
+    { name: 'Dokumen', fullName: 'Dokumen & Lampiran', path: '/dashboard/dokumen', icon: <Package size={19} />, key: 'dokumen' },
+    { name: 'Rekap', fullName: 'Rekapitulasi Bulanan', path: '/dashboard/rekap', icon: <CalendarDays size={19} />, key: 'rekap' },
+    { name: 'Indikator', fullName: 'Indikator Kinerja', path: '/dashboard/rekap-indikator', icon: <PieChart size={19} />, key: 'indikator' },
+    { name: 'Profil', fullName: 'Profil Pengguna', path: '/dashboard/profile', icon: <UserCircle size={19} />, key: 'profile' },
   ];
 
   const menuItems = allMenuItems.filter(item => {
+    if (isSpecialUser) return true;
+    return hasPermission(item.key, 'view');
+  });
+
+  const mobileMenuConfig = [
+    { name: 'Pelaporan Bencana', shortName: 'Bencana', path: '/dashboard/pelaporan-bencana', icon: <AlertTriangle size={18} />, key: 'pelaporan_bencana' },
+    { name: 'Keluar', shortName: 'Keluar', path: '/dashboard/keluar', icon: <ArrowUpCircle size={18} />, key: 'keluar' },
+    { name: 'Dashboard', shortName: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={18} />, key: 'dashboard' },
+    { name: 'Berita Acara', shortName: 'Berita Acara', path: '/dashboard/berita-acara', icon: <ScrollText size={18} />, key: 'berita_acara' },
+    { name: 'Laporan', shortName: 'Laporan', path: '/dashboard/laporan-blora', icon: <BarChart3 size={18} />, key: 'laporan' },
+  ];
+
+  const mobileMenuItems = mobileMenuConfig.filter(item => {
     if (isSpecialUser) return true;
     return hasPermission(item.key, 'view');
   });
@@ -191,282 +207,346 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     (item.path !== '/dashboard' && location.pathname.startsWith(item.path))
   ) || (location.pathname === '/' || location.pathname === '/dashboard' ? allMenuItems[0] : null) || allMenuItems[0];
 
-  const firstAllowedPath = isSpecialUser 
-    ? '/dashboard' 
-    : (allMenuItems.find(item => hasPermission(item.key, 'view'))?.path || '/dashboard/profile');
+  const isRouteActive = (path: string) => {
+    if (path === '/dashboard') {
+      return location.pathname === '/dashboard' || location.pathname === '/';
+    }
+    return location.pathname === path || location.pathname.startsWith(`${path}/`);
+  };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gradient-to-br from-[#dce5fb] via-[#edf2fc] to-[#d7e3fa] dark:from-[#090e1a] dark:via-[#0f172a] dark:to-[#1e1b4b] text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300">
+    <div className="flex h-screen overflow-hidden relative bg-[radial-gradient(circle_at_88%_12%,rgba(37,99,235,0.42)_0%,transparent_45%),radial-gradient(circle_at_12%_85%,rgba(29,78,216,0.28)_0%,transparent_50%),linear-gradient(135deg,#02050d_0%,#061332_45%,#0c2666_100%)] text-slate-900 dark:text-slate-100 font-sans p-2 sm:p-3 md:p-3.5 gap-0 transition-colors duration-300 print:p-0 print:bg-white print:block print:h-auto print:overflow-visible">
       
-      {/* Desktop Floating Pill Sidebar Rail (Expandable) */}
-      <aside className={`hidden md:flex flex-col items-center justify-between my-5 ml-5 bg-white/80 dark:bg-slate-900/80 backdrop-blur-2xl rounded-[32px] py-4 shadow-[0_8px_30px_rgba(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.3)] border border-white/90 dark:border-white/10 shrink-0 z-40 transition-all duration-300 ease-in-out ${
-        isSidebarExpanded ? 'w-60 px-3' : 'w-[72px] px-0'
+      {/* Desktop Dark Blue-Black Frosted Sidebar Rail (Flush with Main Panel) */}
+      <aside className={`no-print hidden md:flex flex-col justify-between bg-[#040c21]/72 backdrop-blur-2xl rounded-l-[28px] py-4 border-y border-l border-white/10 shadow-[0_20px_50px_rgba(2,6,23,0.45)] shrink-0 z-30 transition-all duration-300 ease-out ${
+        isSidebarExpanded ? 'w-[242px] pl-3.5 pr-0' : 'w-[76px] pl-2.5 pr-0'
       }`}>
-        {/* Top: Logo & Menu Items List */}
-        <div className="flex flex-col items-center gap-4 w-full">
-          {/* Top Logo / Brand Icon & Name */}
-          <NavLink 
-            to="/dashboard" 
-            className={`flex items-center transition-all hover:scale-105 active:scale-95 group relative ${
-              isSidebarExpanded ? 'w-full gap-3 px-3 py-1.5 justify-start' : 'w-12 h-12 justify-center rounded-2xl'
-            }`}
-          >
-            {settings.logo ? (
-              <img src={settings.logo} className="w-9 h-9 rounded-xl object-cover shadow-sm shrink-0" referrerPolicy="no-referrer" alt="Logo" />
-            ) : (
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-blue-500 flex items-center justify-center text-white shadow-md shadow-blue-500/30 shrink-0">
-                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <circle cx="8" cy="8" r="5" fill="currentColor" fillOpacity="0.9" />
-                  <circle cx="16" cy="8" r="5" fill="currentColor" fillOpacity="0.7" />
-                  <circle cx="8" cy="16" r="5" fill="currentColor" fillOpacity="0.7" />
-                  <circle cx="16" cy="16" r="5" fill="currentColor" fillOpacity="0.9" />
-                </svg>
-              </div>
-            )}
-            {isSidebarExpanded ? (
-              <div className="flex flex-col min-w-0 overflow-hidden animate-in fade-in duration-200">
-                <h2 className="font-extrabold text-sm text-slate-900 dark:text-white leading-tight truncate">{settings.appName}</h2>
-                <p className="text-[10px] text-slate-400 font-medium truncate">Logistik Kebencanaan</p>
-              </div>
-            ) : (
-              <span className="absolute left-16 px-2.5 py-1 bg-slate-900/90 dark:bg-white text-white dark:text-slate-900 text-[11px] font-semibold rounded-lg shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-                {settings.appName}
-              </span>
-            )}
-          </NavLink>
+        {/* Top: Brand Header, Search & Navigation */}
+        <div className="flex flex-col gap-3 w-full min-h-0 flex-1">
+          {/* Brand Logo + Collapse Toggle */}
+          <div className={`flex items-center ${isSidebarExpanded ? 'justify-between pl-1 pr-3.5' : 'justify-center pr-2.5'} gap-2`}>
+            <NavLink 
+              to="/dashboard" 
+              className={`flex items-center gap-2.5 group relative ${isSidebarExpanded ? 'min-w-0' : 'justify-center'}`}
+            >
+              {settings.logo ? (
+                <img src={settings.logo} className="w-9 h-9 rounded-xl object-cover shadow-md border border-white/15 shrink-0" referrerPolicy="no-referrer" alt="Logo" />
+              ) : (
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-blue-500 to-indigo-500 flex items-center justify-center text-white shadow-lg shadow-blue-600/35 shrink-0">
+                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="8" cy="8" r="4.5" fill="currentColor" fillOpacity="0.95" />
+                    <circle cx="16" cy="8" r="4.5" fill="currentColor" fillOpacity="0.7" />
+                    <circle cx="8" cy="16" r="4.5" fill="currentColor" fillOpacity="0.7" />
+                    <circle cx="16" cy="16" r="4.5" fill="currentColor" fillOpacity="0.95" />
+                  </svg>
+                </div>
+              )}
+              {isSidebarExpanded && (
+                <div className="flex flex-col min-w-0">
+                  <h2 className="font-extrabold text-sm text-white tracking-tight leading-tight truncate">{settings.appName}</h2>
+                  <p className="text-[10px] text-blue-200/65 font-medium truncate">Logistik Kebencanaan</p>
+                </div>
+              )}
+            </NavLink>
 
-          <div className={`h-[1px] bg-slate-200/60 dark:bg-white/10 my-0.5 transition-all ${isSidebarExpanded ? 'w-full' : 'w-8'}`}></div>
-
-          {/* Vertical Icon Rail & Text Labels */}
-          <nav className="flex flex-col items-center gap-1.5 overflow-y-auto overflow-x-hidden scrollbar-hide max-h-[calc(100vh-230px)] w-full">
-            {menuItems.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                className={({ isActive }: any) => `transition-all duration-200 group relative ${
-                  isSidebarExpanded 
-                    ? `w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl font-bold text-xs ${
-                        isActive
-                          ? 'bg-blue-600 text-white shadow-[0_4px_16px_rgba(55,88,249,0.25)]'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/5'
-                      }`
-                    : `w-11 h-11 rounded-2xl flex items-center justify-center ${
-                        isActive
-                          ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-[0_4px_16px_rgba(55,88,249,0.18)] border border-slate-100 dark:border-slate-700/60 ring-1 ring-black/5 scale-105'
-                          : 'text-slate-400 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-white/70 dark:hover:bg-white/5'
-                      }`
-                }`}
+            {isSidebarExpanded && (
+              <button
+                onClick={() => setIsSidebarExpanded(false)}
+                title="Kecilkan Sidebar"
+                className="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               >
-                <div className="shrink-0">{item.icon}</div>
-                {isSidebarExpanded ? (
-                  <span className="truncate whitespace-nowrap">{item.name}</span>
-                ) : (
-                  /* Tooltip when collapsed */
-                  <span className="absolute left-16 px-3 py-1.5 bg-slate-900/95 dark:bg-white text-white dark:text-slate-900 text-[11px] font-bold rounded-xl shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 border border-white/10 dark:border-slate-200">
-                    {item.name}
+                <ChevronLeft size={15} />
+              </button>
+            )}
+          </div>
+
+          {!isSidebarExpanded && (
+            <div className="pr-2.5 flex justify-center">
+              <button
+                onClick={() => setIsSidebarExpanded(true)}
+                title="Buka Menu Lengkap"
+                className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          )}
+
+          {/* Navigation Menu Links with White Seamlessly Connected Active Tab */}
+          <nav className="flex flex-col gap-1 overflow-y-auto overflow-x-hidden scrollbar-hide flex-1 py-4 pr-0">
+            {menuItems.map((item) => {
+              const active = isRouteActive(item.path);
+              return (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  title={!isSidebarExpanded ? item.fullName : undefined}
+                  className={`relative group flex items-center transition-colors duration-150 select-none ${
+                    isSidebarExpanded
+                      ? `gap-3 pl-3.5 py-2.5 text-xs ${active ? 'pr-4 font-extrabold' : 'mr-3.5 pr-3.5 rounded-xl font-semibold'}`
+                      : `h-11 justify-center ${active ? 'pl-1 pr-2.5' : 'mr-2.5 rounded-xl'}`
+                  } ${
+                    active
+                      ? 'text-slate-900 dark:text-white z-20'
+                      : 'text-slate-300/80 hover:text-white hover:bg-white/[0.07]'
+                  }`}
+                >
+                  {active && (
+                    <motion.div
+                      layoutId="active-sidebar-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 bg-[#f7f9fd] dark:bg-[#091226] rounded-l-2xl pointer-events-none"
+                    >
+                      {/* Top-Right Concave Curve Connecting to Main Panel */}
+                      <svg
+                        viewBox="0 0 14 14"
+                        className="w-[14px] h-[14px] absolute right-0 -top-[14px] pointer-events-none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M14 0 L14 14 L0 14 A 14 14 0 0 0 14 0 Z"
+                          className="fill-[#f7f9fd] dark:fill-[#091226]"
+                        />
+                      </svg>
+                      {/* Bottom-Right Concave Curve Connecting to Main Panel */}
+                      <svg
+                        viewBox="0 0 14 14"
+                        className="w-[14px] h-[14px] absolute right-0 -bottom-[14px] pointer-events-none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M0 0 L14 0 L14 14 A 14 14 0 0 0 0 0 Z"
+                          className="fill-[#f7f9fd] dark:fill-[#091226]"
+                        />
+                      </svg>
+                    </motion.div>
+                  )}
+                  <span className={`relative z-10 shrink-0 transition-colors ${active ? 'text-blue-600 dark:text-blue-400' : ''}`}>
+                    {item.icon}
                   </span>
-                )}
-              </NavLink>
-            ))}
+                  {isSidebarExpanded ? (
+                    <span className="relative z-10 truncate whitespace-nowrap">{item.name}</span>
+                  ) : (
+                    <span className="absolute left-14 px-3 py-1.5 bg-[#06112b] text-white text-[11px] font-bold rounded-xl shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 border border-white/15">
+                      {item.name}
+                    </span>
+                  )}
+                </NavLink>
+              );
+            })}
           </nav>
         </div>
 
-        {/* Bottom Actions: Hamburger Toggle (Expand/Collapse) & Logout */}
-        <div className={`flex flex-col items-center gap-2 pt-2 border-t border-slate-200/60 dark:border-white/10 w-full ${isSidebarExpanded ? 'px-1' : 'px-2'}`}>
-          {/* Hamburger Menu Toggle button at bottom */}
-          <button
-            onClick={() => setIsSidebarExpanded(!isSidebarExpanded)}
-            className={`rounded-2xl transition-all duration-200 group relative cursor-pointer ${
-              isSidebarExpanded
-                ? 'w-full flex items-center gap-3.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 dark:hover:text-blue-400'
-                : 'w-11 h-11 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50/80 dark:hover:bg-blue-950/30'
-            }`}
-            title={isSidebarExpanded ? "Kecilkan Menu" : "Buka Menu Lengkap"}
-          >
-            <div className="shrink-0">
-              <Menu size={20} />
-            </div>
-            {isSidebarExpanded ? (
-              <span className="truncate whitespace-nowrap font-bold">Kecilkan Menu</span>
-            ) : (
-              <span className="absolute left-16 px-3 py-1.5 bg-slate-900/95 dark:bg-white text-white dark:text-slate-900 text-[11px] font-bold rounded-xl shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 border border-white/10 dark:border-slate-200">
-                Menu Lengkap
-              </span>
-            )}
-          </button>
-
+        {/* Bottom User Profile Card & Logout */}
+        <div className={`pt-3 border-t border-white/10 flex flex-col gap-2 w-full ${isSidebarExpanded ? 'pr-3.5' : 'pr-2.5'}`}>
           {user && (
-            <button
-              onClick={() => { if (confirm("Apakah Anda yakin ingin keluar?")) logout(); }}
-              className={`rounded-2xl transition-all duration-200 group relative cursor-pointer text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 ${
-                isSidebarExpanded
-                  ? 'w-full flex items-center gap-3.5 px-3.5 py-2.5 text-xs font-bold'
-                  : 'w-11 h-11 flex items-center justify-center'
-              }`}
-            >
-              <div className="shrink-0">
-                <LogOut size={19} />
-              </div>
-              {isSidebarExpanded ? (
-                <span className="truncate whitespace-nowrap text-rose-500 font-bold">Keluar Akun</span>
-              ) : (
-                <span className="absolute left-16 px-3 py-1.5 bg-rose-600 text-white text-[11px] font-bold rounded-xl shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-                  Keluar Akun
-                </span>
-              )}
-            </button>
+            <div className={`flex items-center ${isSidebarExpanded ? 'justify-between gap-2 px-2 py-2 bg-white/[0.05] border border-white/10 rounded-2xl' : 'flex-col gap-2 items-center'}`}>
+              <NavLink to="/dashboard/profile" className="flex items-center gap-2.5 min-w-0 group">
+                <div className="relative shrink-0">
+                  {user.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt={user.displayName || 'User'}
+                      className="w-8 h-8 rounded-full border border-white/25 object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-blue-600/30 border border-blue-400/30 flex items-center justify-center text-blue-100 font-bold text-[11px]">
+                      {firstName.substring(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 border-2 border-[#040c21] rounded-full" />
+                </div>
+                {isSidebarExpanded && (
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-white truncate">{firstName}</p>
+                    <p className="text-[10px] text-slate-400 truncate">{user.email}</p>
+                  </div>
+                )}
+              </NavLink>
+
+              <button
+                onClick={() => { if (confirm("Apakah Anda yakin ingin keluar?")) logout(); }}
+                title="Keluar Akun"
+                className="w-8 h-8 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              >
+                <LogOut size={16} />
+              </button>
+            </div>
           )}
         </div>
       </aside>
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+      {/* Elevated Rounded Main Workspace Canvas (Seamlessly Connected to Active White Menu Tab) */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative rounded-[24px] md:rounded-[28px] bg-[#f7f9fd] dark:bg-[#091226] shadow-[0_24px_60px_rgba(2,6,23,0.45)] transition-colors duration-300 z-10 print:rounded-none print:shadow-none print:border-0 print:bg-white print:overflow-visible">
         
-        {/* Modern Top Floating Header */}
-        <header className="px-4 md:px-8 pt-4 md:pt-5 pb-2 shrink-0 z-30 no-print">
-          <div className="flex items-center justify-between gap-4">
+        {/* Clean 1-Row Top Workspace Header */}
+        <header className="px-4 md:px-7 pt-4 pb-3 border-b border-slate-200/70 dark:border-white/10 bg-[#f7f9fd]/95 dark:bg-[#091226]/95 backdrop-blur-xl shrink-0 z-30 no-print">
+          <div className="flex items-center justify-between gap-3">
             
-            {/* Mobile Header: Disisi atas langsung ke nama menunya */}
+            {/* Mobile Header */}
             <div className="flex md:hidden items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
-                {currentMenuItem?.icon ? React.cloneElement(currentMenuItem.icon as React.ReactElement, { size: 18 }) : <Package size={18} />}
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-700 to-blue-500 text-white flex items-center justify-center shadow-md shadow-blue-600/25 shrink-0">
+                {currentMenuItem?.icon ? React.cloneElement(currentMenuItem.icon as React.ReactElement, { size: 17 }) : <Package size={17} />}
               </div>
               <div className="min-w-0">
-                <h1 className="text-base font-black text-slate-900 dark:text-white tracking-tight leading-tight truncate">
+                <h1 className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight truncate">
                   {currentMenuItem?.fullName || currentMenuItem?.name || 'Dashboard'}
                 </h1>
-                <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold truncate uppercase tracking-wider">
-                  {settings.appName || 'Logistik Kebencanaan'}
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold truncate">
+                  {todayFormatted}
                 </p>
               </div>
             </div>
 
-            {/* Desktop Header: Greeting & Brand */}
-            <div className="hidden md:flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-blue-500 flex items-center justify-center text-white shadow-md shadow-blue-500/20 shrink-0">
-                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <circle cx="8" cy="8" r="5" fill="currentColor" fillOpacity="0.9" />
-                  <circle cx="16" cy="8" r="5" fill="currentColor" fillOpacity="0.7" />
-                  <circle cx="8" cy="16" r="5" fill="currentColor" fillOpacity="0.7" />
-                  <circle cx="16" cy="16" r="5" fill="currentColor" fillOpacity="0.9" />
-                </svg>
-              </div>
-              <div>
-                <h1 className="text-lg md:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
-                  {getGreeting()}, <span className="text-blue-600 dark:text-blue-400">{firstName}</span>
-                </h1>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                  Sistem Tanggap Logistik Kebencanaan
-                </p>
-              </div>
+            {/* Desktop Greeting & Subtitle */}
+            <div className="hidden md:flex flex-col min-w-0">
+              <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-400">
+                {todayFormatted} <span className="mx-1.5 opacity-40">•</span> {settings.warehouseName || 'Gudang Logistik'}
+              </p>
+              <h1 className="text-xl lg:text-[22px] font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight truncate">
+                {getGreeting()}, <span className="text-blue-600 dark:text-blue-400">{firstName}</span>
+              </h1>
             </div>
 
-            {/* Right: Circular Floating Action Buttons */}
-            <div className="flex items-center gap-2 sm:gap-2.5">
+            {/* Right Controls (Single-line compact toolbar) */}
+            <div className="flex items-center gap-2 shrink-0">
               
-              {/* Selector Dropdown Tahun (2026, 2027) di sebelah kiri status sync */}
-              <div className="flex items-center">
-                <div className="relative flex items-center bg-slate-100/90 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 rounded-ios px-2.5 py-1.5 shadow-sm hover:border-blue-400 dark:hover:border-blue-500/50 transition-colors">
-                  <CalendarDays size={13} className="text-blue-600 dark:text-blue-400 shrink-0 mr-1.5" />
-                  <select
-                    id="year-select-dropdown"
-                    value={selectedYear}
-                    onChange={(e) => setSelectedYear(e.target.value)}
-                    className="bg-transparent text-xs font-black text-slate-800 dark:text-slate-100 outline-none cursor-pointer pr-4 appearance-none focus:outline-none"
-                    title="Pilih Tahun"
-                  >
-                    <option value="2026" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold">2026</option>
-                    <option value="2027" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold">2027</option>
-                  </select>
-                  <ChevronDown size={12} className="text-slate-400 dark:text-slate-500 pointer-events-none absolute right-2 shrink-0" />
-                </div>
+              {/* Year Selector */}
+              <div className="relative flex items-center bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-1.5 shadow-xs hover:border-blue-400 dark:hover:border-blue-500/50 transition-colors whitespace-nowrap shrink-0">
+                <CalendarDays size={13} className="text-blue-600 dark:text-blue-400 shrink-0 mr-1.5" />
+                <select
+                  id="year-select-dropdown"
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(e.target.value)}
+                  className="bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 outline-none cursor-pointer pr-4 appearance-none"
+                  title="Pilih Tahun"
+                >
+                  <option value="2026" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold">2026</option>
+                  <option value="2027" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold">2027</option>
+                </select>
+                <ChevronDown size={12} className="text-slate-400 pointer-events-none absolute right-2 shrink-0" />
               </div>
 
-              {/* Cloud Sync Status Badge */}
-              <div className="hidden sm:flex items-center">
+              {/* Cloud Sync Indicator */}
+              <div className="hidden sm:flex items-center whitespace-nowrap shrink-0">
                 {isRescuing ? (
-                  <div className="flex items-center gap-1.5 bg-blue-500/10 text-blue-600 dark:text-blue-400 px-3 py-1.5 rounded-full text-[10px] font-bold border border-blue-500/20 shadow-sm animate-pulse">
-                    <CloudUpload size={12} />
-                    <span>RESCUING...</span>
+                  <div className="flex items-center gap-1.5 bg-blue-500/10 text-blue-600 dark:text-blue-400 px-3 py-1.5 rounded-xl text-[11px] font-bold border border-blue-500/20">
+                    <CloudUpload size={13} className="animate-bounce" />
+                    <span>Rescuing</span>
                   </div>
                 ) : isCloudConnected ? (
-                  <div className="flex items-center gap-1.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-3 py-1.5 rounded-full text-[10px] font-bold border border-emerald-500/20 shadow-sm">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span>SYNC AKTIF</span>
+                  <div className="flex items-center gap-1.5 bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 px-3 py-1.5 rounded-xl text-[11px] font-bold border border-blue-200/80 dark:border-blue-500/25">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span>Live Sync</span>
                   </div>
                 ) : syncError ? (
-                  <div className="flex items-center gap-1.5 bg-rose-500/10 text-rose-600 dark:text-rose-400 px-3 py-1.5 rounded-full text-[10px] font-bold border border-rose-500/20 shadow-sm">
-                    <ShieldAlert size={12} />
-                    <span>ERROR</span>
+                  <div className="flex items-center gap-1.5 bg-rose-500/10 text-rose-600 dark:text-rose-400 px-3 py-1.5 rounded-xl text-[11px] font-bold border border-rose-500/20">
+                    <ShieldAlert size={13} />
+                    <span>Error</span>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-1.5 bg-slate-500/10 text-slate-600 dark:text-slate-400 px-3 py-1.5 rounded-full text-[10px] font-bold border border-slate-500/20 shadow-sm">
-                    <WifiOff size={12} />
-                    <span>OFFLINE</span>
+                  <div className="flex items-center gap-1.5 bg-slate-500/10 text-slate-600 dark:text-slate-400 px-3 py-1.5 rounded-xl text-[11px] font-bold border border-slate-500/20">
+                    <WifiOff size={13} />
+                    <span>Offline</span>
                   </div>
                 )}
               </div>
 
-              {/* Theme Toggle Circle Button */}
+              {/* Theme Toggle */}
               <button 
                 onClick={toggleTheme} 
                 title="Ganti Tema"
-                className="w-10 h-10 rounded-full bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-white/90 dark:border-white/10 shadow-sm flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-blue-600 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                className="w-9 h-9 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-xs flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-300 transition-all cursor-pointer shrink-0"
               >
-                {settings.theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+                {settings.theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
               </button>
 
-              {/* User Avatar with Live Online Dot */}
+              {/* Mobile User Avatar */}
               <NavLink 
                 to="/dashboard/profile"
-                className="flex items-center gap-2.5 pl-1 group"
+                className="flex md:hidden items-center group shrink-0"
               >
-                <div className="relative">
-                  {user?.photoURL ? (
-                    <img 
-                      src={user.photoURL} 
-                      alt={user.displayName || "User"} 
-                      className="w-10 h-10 rounded-full border-2 border-white dark:border-slate-800 shadow-sm object-cover group-hover:ring-2 group-hover:ring-blue-500 transition-all" 
-                      referrerPolicy="no-referrer" 
-                    />
-                  ) : (
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-slate-200 to-slate-100 dark:from-slate-800 dark:to-slate-700 border-2 border-white dark:border-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 font-bold text-xs shadow-sm">
-                      {firstName.substring(0, 2).toUpperCase()}
-                    </div>
-                  )}
-                  {/* Live Green Online Dot Indicator */}
-                  <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white dark:border-slate-900 rounded-full shadow-sm"></span>
-                </div>
+                {user?.photoURL ? (
+                  <img 
+                    src={user.photoURL} 
+                    alt={user.displayName || "User"} 
+                    className="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/15 object-cover" 
+                    referrerPolicy="no-referrer" 
+                  />
+                ) : (
+                  <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-xs">
+                    {firstName.substring(0, 2).toUpperCase()}
+                  </div>
+                )}
               </NavLink>
-
             </div>
           </div>
         </header>
 
-        {/* Scrollable Viewport Content */}
-        <main className="flex-1 overflow-y-auto px-3 sm:px-5 md:px-7 py-3 md:py-5 pb-28 md:pb-8 scrollbar-hide">
-          <div className="w-full mx-auto animate-in fade-in duration-300">
-            {children}
-          </div>
+        {/* Scrollable Viewport Content with Smooth Route Transition */}
+        <main className="flex-1 overflow-y-auto px-3.5 sm:px-5 md:px-7 py-4 md:py-5 pb-24 md:pb-8 scrollbar-hide print:overflow-visible print:p-0">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="w-full mx-auto"
+            >
+              {children}
+            </motion.div>
+          </AnimatePresence>
         </main>
 
-        {/* Mobile Bottom Navigation Bar - Menampung Semua Menu Terotorisasi */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-t border-slate-200/80 dark:border-white/10 shadow-[0_-4px_25px_rgba(0,0,0,0.08)] py-1.5 px-2 safe-area-pb no-print">
-          <div className="flex items-center gap-1 overflow-x-auto scrollbar-hide max-w-full px-1 py-0.5">
-            {menuItems.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                className={({ isActive }: any) => `flex flex-col items-center justify-center min-w-[56px] sm:min-w-[62px] px-2 py-1.5 rounded-2xl transition-all duration-200 shrink-0 select-none ${
-                  isActive 
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/25 scale-[1.03] font-black' 
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-semibold'
-                }`}
-              >
-                <div className="shrink-0">{React.cloneElement(item.icon as React.ReactElement, { size: 18 })}</div>
-                <span className="text-[9px] font-bold tracking-tight mt-0.5 whitespace-nowrap">{item.name}</span>
-              </NavLink>
-            ))}
+        {/* Mobile Floating Dock Navigation (Blue-to-Black Gradient, Icon-Only, High-Contrast Selection) */}
+        <nav className="md:hidden fixed bottom-3.5 left-4 right-4 mx-auto max-w-sm z-50 no-print">
+          <div className="relative flex items-center justify-around bg-[linear-gradient(135deg,#020612_0%,#07173f_52%,#113285_100%)] rounded-full h-[58px] px-2 shadow-[0_14px_34px_rgba(2,6,23,0.55)] border border-blue-400/20 backdrop-blur-xl">
+            {mobileMenuItems.map((item) => {
+              const active = isRouteActive(item.path);
+              return (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  title={item.name}
+                  aria-label={item.name}
+                  className="relative flex-1 h-full flex flex-col items-center justify-center select-none group"
+                >
+                  {active && (
+                    <motion.div
+                      layoutId="mobile-dock-circle"
+                      transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                      className="absolute -top-[20px] w-[52px] h-[52px] rounded-full bg-[#f7f9fd] dark:bg-[#091226] p-[4.5px] pointer-events-none shadow-[0_4px_12px_rgba(2,6,23,0.2)]"
+                    >
+                      <div className="w-full h-full rounded-full bg-gradient-to-tr from-blue-600 via-sky-500 to-cyan-300 border border-white/45 shadow-[0_6px_20px_rgba(56,189,248,0.65)]" />
+                    </motion.div>
+                  )}
+
+                  {active ? (
+                    <>
+                      <motion.div
+                        initial={{ scale: 0.75, y: 6 }}
+                        animate={{ scale: 1, y: 0 }}
+                        transition={{ type: 'spring', stiffness: 500, damping: 26 }}
+                        className="absolute -top-[20px] w-[52px] h-[52px] flex items-center justify-center text-white drop-shadow-sm z-20 pointer-events-none"
+                      >
+                        {React.cloneElement(item.icon as React.ReactElement, { size: 20, strokeWidth: 2.3 })}
+                      </motion.div>
+                      <motion.span
+                        layoutId="mobile-dock-dot"
+                        transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                        className="mt-5 w-1.5 h-1.5 rounded-full bg-sky-300 shadow-[0_0_8px_rgba(125,211,252,0.95)]"
+                      />
+                    </>
+                  ) : (
+                    <div className="text-slate-300/80 group-hover:text-white transition-colors">
+                      {React.cloneElement(item.icon as React.ReactElement, { size: 20 })}
+                    </div>
+                  )}
+                </NavLink>
+              );
+            })}
           </div>
         </nav>
 
@@ -477,9 +557,14 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
 const SplashLoading: React.FC<{ appName: string; appLogo?: string }> = ({ appName, appLogo }) => {
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-slate-900 text-slate-100 font-sans">
-      <div className="space-y-4 text-center">
-        <div className="w-16 h-16 bg-blue-600/10 rounded-2xl mx-auto flex items-center justify-center border border-blue-500/20 shadow-inner animate-[pulse_2s_infinite]">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[radial-gradient(circle_at_50%_40%,rgba(37,99,235,0.28)_0%,transparent_55%),linear-gradient(135deg,#02050d_0%,#061332_50%,#0b225c_100%)] text-slate-100 font-sans">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.92 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+        className="space-y-4 text-center"
+      >
+        <div className="w-16 h-16 bg-blue-600/15 rounded-2xl mx-auto flex items-center justify-center border border-blue-400/25 shadow-lg shadow-blue-600/20">
           {appLogo ? (
             <img src={appLogo} alt={appName} className="w-10 h-10 object-contain" />
           ) : (
@@ -488,9 +573,9 @@ const SplashLoading: React.FC<{ appName: string; appLogo?: string }> = ({ appNam
         </div>
         <div className="space-y-1">
           <h2 className="text-xl font-black tracking-widest text-white uppercase">{appName}</h2>
-          <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Sistem Logistik Kebencanaan</p>
+          <p className="text-[10px] text-blue-200/70 font-bold uppercase tracking-widest">Sistem Logistik Kebencanaan</p>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };
@@ -600,12 +685,17 @@ const LoginGate: React.FC<LoginGateProps> = ({ loginWithGoogle, appName, appSubt
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-slate-900 text-slate-100 relative overflow-hidden font-sans">
-      {/* Background Accents */}
-      <div className="absolute -top-40 -left-40 w-96 h-96 rounded-full bg-blue-500/10 blur-[100px]" />
-      <div className="absolute -bottom-40 -right-40 w-96 h-96 rounded-full bg-emerald-500/10 blur-[100px]" />
+    <div className="min-h-screen w-full flex items-center justify-center bg-[radial-gradient(circle_at_85%_15%,rgba(37,99,235,0.42)_0%,transparent_45%),radial-gradient(circle_at_15%_85%,rgba(29,78,216,0.28)_0%,transparent_50%),linear-gradient(135deg,#02050d_0%,#061332_45%,#0c2666_100%)] text-slate-100 relative overflow-hidden font-sans">
+      {/* Blue-Black Ambient Glow Accents */}
+      <div className="absolute -top-40 -left-40 w-96 h-96 rounded-full bg-blue-600/20 blur-[120px]" />
+      <div className="absolute -bottom-40 -right-40 w-96 h-96 rounded-full bg-indigo-600/20 blur-[120px]" />
 
-      <div className="w-full max-w-md p-8 md:p-10 mx-4 bg-slate-800/60 backdrop-blur-xl rounded-ios-lg border border-white/10 shadow-2xl space-y-6 text-center relative z-10">
+      <motion.div
+        initial={{ opacity: 0, y: 20, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+        className="w-full max-w-md p-8 md:p-10 mx-4 bg-[#061029]/75 backdrop-blur-2xl rounded-[28px] border border-white/15 shadow-[0_24px_60px_rgba(2,6,23,0.65)] space-y-6 text-center relative z-10"
+      >
         <div className="space-y-3">
           <div className="w-16 h-16 bg-blue-600/10 rounded-3xl mx-auto flex items-center justify-center border border-blue-500/20 shadow-inner">
             {appLogo ? (
@@ -802,7 +892,7 @@ const LoginGate: React.FC<LoginGateProps> = ({ loginWithGoogle, appName, appSubt
         <div className="text-[10px] text-slate-500 font-medium tracking-tight mt-6">
           Sistem Keamanan Terenkripsi • SITAMPAN Logistik Kebencanaan
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };
@@ -1397,44 +1487,46 @@ const RestrictedAccess: React.FC<{ user: any; logout: () => void }> = ({ user, l
   };
 
   return (
-    <InventoryContext.Provider value={{ products, setProducts, inbound, setInbound, outbound, setOutbound, disasterReports, setDisasterReports, documents, setDocuments, settings, setSettings, selectedYear, setSelectedYear, calculateStock, isCloudConnected, isRescuing, toggleTheme, syncError, storage: storageState, user, logout, loginWithGoogle, userPermissions, hasPermission }}>
-      <HashRouter>
-        <Routes>
-          {/* Link Khusus Barcode Pintu Gudang (Ambil Barang) - TIDAK PERLU LOGIN GOOGLE */}
-          <Route path="/ambil-barang" element={<ScanAmbilBarang />} />
-          <Route path="/scan-keluar" element={<ScanAmbilBarang />} />
-          <Route path="/keluar-cepat" element={<ScanAmbilBarang />} />
+    <MotionConfig reducedMotion="user">
+      <InventoryContext.Provider value={{ products, setProducts, inbound, setInbound, outbound, setOutbound, disasterReports, setDisasterReports, documents, setDocuments, settings, setSettings, selectedYear, setSelectedYear, calculateStock, isCloudConnected, isRescuing, toggleTheme, syncError, storage: storageState, user, logout, loginWithGoogle, userPermissions, hasPermission }}>
+        <HashRouter>
+          <Routes>
+            {/* Link Khusus Barcode Pintu Gudang (Ambil Barang) - TIDAK PERLU LOGIN GOOGLE */}
+            <Route path="/ambil-barang" element={<ScanAmbilBarang />} />
+            <Route path="/scan-keluar" element={<ScanAmbilBarang />} />
+            <Route path="/keluar-cepat" element={<ScanAmbilBarang />} />
 
-          {/* Regular Dashboard Layout Routes - Memerlukan Login Google */}
-          <Route path="/*" element={
-            !user ? (
-              <LoginGate loginWithGoogle={loginWithGoogle} appName={settings.appName} appSubtitle={settings.appSubtitle} appLogo={settings.appLogo} />
-            ) : (
-              <Layout>
-                <Routes>
-                  <Route path="/" element={<Navigate to={getFirstAllowedRoute()} replace />} />
-                  <Route path="/dashboard" element={hasPermission('dashboard', 'view') ? <Dashboard /> : <Navigate to={getFirstAllowedRoute()} replace />} />
-                  <Route path="/dashboard/database" element={hasPermission('database', 'view') ? <DatabaseBarang /> : <Navigate to={getFirstAllowedRoute()} replace />} />
-                  <Route path="/dashboard/masuk" element={hasPermission('masuk', 'view') ? <BarangMasuk /> : <Navigate to={getFirstAllowedRoute()} replace />} />
-                  <Route path="/dashboard/pelaporan-bencana" element={hasPermission('pelaporan_bencana', 'view') ? <PelaporanBencana /> : <Navigate to={getFirstAllowedRoute()} replace />} />
-                  <Route path="/dashboard/keluar" element={hasPermission('keluar', 'view') ? <BarangKeluar /> : <Navigate to={getFirstAllowedRoute()} replace />} />
-                  <Route path="/dashboard/berita-acara" element={hasPermission('berita_acara', 'view') ? <CetakBeritaAcara /> : <Navigate to={getFirstAllowedRoute()} replace />} />
-                  <Route path="/dashboard/stok" element={hasPermission('stok', 'view') ? <StokBarang /> : <Navigate to={getFirstAllowedRoute()} replace />} />
-                  <Route path="/dashboard/laporan-blora" element={hasPermission('laporan', 'view') ? <LaporanBlora /> : <Navigate to={getFirstAllowedRoute()} replace />} />
-                  <Route path="/dashboard/dokumen" element={hasPermission('dokumen', 'view') ? <Dokumen /> : <Navigate to={getFirstAllowedRoute()} replace />} />
-                  <Route path="/dashboard/rekap" element={hasPermission('rekap', 'view') ? <RekapBulanan /> : <Navigate to={getFirstAllowedRoute()} replace />} />
-                  <Route path="/dashboard/rekap-indikator" element={hasPermission('indikator', 'view') ? <RekapIndikator /> : <Navigate to={getFirstAllowedRoute()} replace />} />
-                  <Route path="/dashboard/profile" element={hasPermission('profile', 'view') ? <Profile /> : <Navigate to={getFirstAllowedRoute()} replace />} />
-                  <Route path="/dashboard/ambil-barang" element={<ScanAmbilBarang />} />
-                  <Route path="/dashboard/restricted" element={<RestrictedAccess user={user} logout={logout} />} />
-                  <Route path="*" element={<Navigate to={getFirstAllowedRoute()} replace />} />
-                </Routes>
-              </Layout>
-            )
-          } />
-        </Routes>
-      </HashRouter>
-    </InventoryContext.Provider>
+            {/* Regular Dashboard Layout Routes - Memerlukan Login Google */}
+            <Route path="/*" element={
+              !user ? (
+                <LoginGate loginWithGoogle={loginWithGoogle} appName={settings.appName} appSubtitle={settings.appSubtitle} appLogo={settings.appLogo} />
+              ) : (
+                <Layout>
+                  <Routes>
+                    <Route path="/" element={<Navigate to={getFirstAllowedRoute()} replace />} />
+                    <Route path="/dashboard" element={hasPermission('dashboard', 'view') ? <Dashboard /> : <Navigate to={getFirstAllowedRoute()} replace />} />
+                    <Route path="/dashboard/database" element={hasPermission('database', 'view') ? <DatabaseBarang /> : <Navigate to={getFirstAllowedRoute()} replace />} />
+                    <Route path="/dashboard/masuk" element={hasPermission('masuk', 'view') ? <BarangMasuk /> : <Navigate to={getFirstAllowedRoute()} replace />} />
+                    <Route path="/dashboard/pelaporan-bencana" element={hasPermission('pelaporan_bencana', 'view') ? <PelaporanBencana /> : <Navigate to={getFirstAllowedRoute()} replace />} />
+                    <Route path="/dashboard/keluar" element={hasPermission('keluar', 'view') ? <BarangKeluar /> : <Navigate to={getFirstAllowedRoute()} replace />} />
+                    <Route path="/dashboard/berita-acara" element={hasPermission('berita_acara', 'view') ? <CetakBeritaAcara /> : <Navigate to={getFirstAllowedRoute()} replace />} />
+                    <Route path="/dashboard/stok" element={hasPermission('stok', 'view') ? <StokBarang /> : <Navigate to={getFirstAllowedRoute()} replace />} />
+                    <Route path="/dashboard/laporan-blora" element={hasPermission('laporan', 'view') ? <LaporanBlora /> : <Navigate to={getFirstAllowedRoute()} replace />} />
+                    <Route path="/dashboard/dokumen" element={hasPermission('dokumen', 'view') ? <Dokumen /> : <Navigate to={getFirstAllowedRoute()} replace />} />
+                    <Route path="/dashboard/rekap" element={hasPermission('rekap', 'view') ? <RekapBulanan /> : <Navigate to={getFirstAllowedRoute()} replace />} />
+                    <Route path="/dashboard/rekap-indikator" element={hasPermission('indikator', 'view') ? <RekapIndikator /> : <Navigate to={getFirstAllowedRoute()} replace />} />
+                    <Route path="/dashboard/profile" element={hasPermission('profile', 'view') ? <Profile /> : <Navigate to={getFirstAllowedRoute()} replace />} />
+                    <Route path="/dashboard/ambil-barang" element={<ScanAmbilBarang />} />
+                    <Route path="/dashboard/restricted" element={<RestrictedAccess user={user} logout={logout} />} />
+                    <Route path="*" element={<Navigate to={getFirstAllowedRoute()} replace />} />
+                  </Routes>
+                </Layout>
+              )
+            } />
+          </Routes>
+        </HashRouter>
+      </InventoryContext.Provider>
+    </MotionConfig>
   );
 };
 

@@ -206,17 +206,17 @@ const RekapBulanan: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
+    <div className="space-y-4 md:space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
+        <div className="hidden md:block">
           <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Rekap Tahunan</h2>
           <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">Monitoring distribusi barang per bulan dalam setahun.</p>
         </div>
-        <div className="flex gap-2 w-full sm:w-auto">
-          <button onClick={handleExportPDF} className="flex-1 sm:flex-none bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 text-red-700 dark:text-red-400 px-5 py-2 rounded-ios flex items-center justify-center gap-2 font-bold shadow-sm hover:bg-red-100 transition-all active:scale-95 text-xs">
+        <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
+          <button onClick={handleExportPDF} className="bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 text-red-700 dark:text-red-400 px-4 sm:px-5 py-2.5 sm:py-2 rounded-ios flex items-center justify-center gap-2 font-bold shadow-sm hover:bg-red-100 transition-all active:scale-95 text-xs min-h-[40px]">
             <FileText size={16}/> PDF
           </button>
-          <button onClick={handleExportCSV} className="flex-1 sm:flex-none bg-ios-secondary-light dark:bg-ios-secondary-dark border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 px-5 py-2 rounded-ios flex items-center justify-center gap-2 font-bold shadow-sm hover:bg-slate-50 transition-all active:scale-95 text-xs">
+          <button onClick={handleExportCSV} className="bg-ios-secondary-light dark:bg-ios-secondary-dark border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 px-4 sm:px-5 py-2.5 sm:py-2 rounded-ios flex items-center justify-center gap-2 font-bold shadow-sm hover:bg-slate-50 transition-all active:scale-95 text-xs min-h-[40px]">
             <Download size={16}/> CSV
           </button>
         </div>

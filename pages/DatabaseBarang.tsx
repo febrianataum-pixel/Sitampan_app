@@ -133,27 +133,27 @@ const DatabaseBarang: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
+    <div className="space-y-4 md:space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4">
+        <div className="hidden md:block">
           <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Database Barang</h2>
           <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">Pengelolaan data induk inventaris.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex items-center gap-2 w-full md:w-auto">
           {selectedIds.size > 0 && hasPermission('database', 'delete') && (
-            <button onClick={handleBulkDelete} className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-red-600 text-white px-4 py-2 rounded-ios font-bold shadow-sm text-xs">
+            <button onClick={handleBulkDelete} className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-red-600 text-white px-3.5 py-2.5 md:py-2 rounded-ios font-bold shadow-sm text-xs min-h-[40px]">
               <Trash2 size={14} /> Hapus ({selectedIds.size})
             </button>
           )}
           {hasPermission('database', 'add') && (
-            <button onClick={() => handleOpenModal()} className="flex-1 sm:flex-none flex items-center justify-center gap-2 text-white px-5 py-2 rounded-ios font-bold shadow-sm text-xs transition-all active:scale-95" style={{ backgroundColor: settings.themeColor }}>
+            <button onClick={() => handleOpenModal()} className="flex-1 sm:flex-none flex items-center justify-center gap-2 text-white px-4 md:px-5 py-2.5 md:py-2 rounded-ios font-bold shadow-sm text-xs transition-all active:scale-95 min-h-[40px]" style={{ backgroundColor: settings.themeColor }}>
               <Plus size={16} /> Tambah
             </button>
           )}
-          <button onClick={handleExportPDF} className="p-2 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 border border-red-100 dark:border-red-900/30 rounded-ios"><FileText size={18}/></button>
-          <button onClick={handleExportExcel} className="p-2 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30 rounded-ios"><Download size={18}/></button>
+          <button onClick={handleExportPDF} title="Export PDF" className="p-2.5 md:p-2 min-w-[40px] min-h-[40px] flex items-center justify-center bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 border border-red-100 dark:border-red-900/30 rounded-ios"><FileText size={18}/></button>
+          <button onClick={handleExportExcel} title="Export Excel" className="p-2.5 md:p-2 min-w-[40px] min-h-[40px] flex items-center justify-center bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30 rounded-ios"><Download size={18}/></button>
           {hasPermission('database', 'add') && (
-            <label className="p-2 bg-ios-blue-light/10 dark:bg-ios-blue-dark/10 text-ios-blue-light dark:text-ios-blue-dark border border-ios-blue-light/20 dark:border-ios-blue-dark/20 rounded-ios cursor-pointer">
+            <label title="Import Data" className="p-2.5 md:p-2 min-w-[40px] min-h-[40px] flex items-center justify-center bg-ios-blue-light/10 dark:bg-ios-blue-dark/10 text-ios-blue-light dark:text-ios-blue-dark border border-ios-blue-light/20 dark:border-ios-blue-dark/20 rounded-ios cursor-pointer">
               <Upload size={18} />
               <input type="file" className="hidden" accept=".xlsx,.xls,.csv" onChange={handleImport} />
             </label>

@@ -232,27 +232,27 @@ const BarangMasuk: React.FC = () => {
   }, 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
+    <div className="space-y-4 md:space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4">
+        <div className="hidden md:block">
           <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Barang Masuk</h2>
           <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">Log penerimaan stok barang ke gudang.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex items-center gap-2 w-full md:w-auto">
           {hasPermission('masuk', 'add') && (
-            <button onClick={() => handleOpenModal()} className="flex items-center gap-2 text-white px-5 py-2 rounded-ios font-bold shadow-sm text-xs transition-all active:scale-95" style={{ backgroundColor: settings.themeColor }}>
-              <Plus size={18} /> Tambah Data
+            <button onClick={() => handleOpenModal()} className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 text-white px-4 md:px-5 py-2.5 md:py-2 rounded-ios font-bold shadow-sm text-xs transition-all active:scale-95 min-h-[40px]" style={{ backgroundColor: settings.themeColor }}>
+              <Plus size={17} /> <span>Tambah</span><span className="hidden sm:inline">Data</span>
             </button>
           )}
-          <button onClick={handleExportPDF} className="flex items-center gap-2 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 text-red-700 dark:text-red-400 px-4 py-2 rounded-ios font-bold text-xs shadow-sm hover:bg-red-100 transition-all">
-            <FileText size={18} /> Export PDF
+          <button onClick={handleExportPDF} title="Export PDF" className="flex items-center justify-center gap-1.5 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 text-red-700 dark:text-red-400 px-3 md:px-4 py-2.5 md:py-2 rounded-ios font-bold text-xs shadow-sm hover:bg-red-100 transition-all min-h-[40px]">
+            <FileText size={16} /> <span className="hidden sm:inline">Export</span> PDF
           </button>
-          <button onClick={handleExportExcel} className="flex items-center gap-2 bg-ios-secondary-light dark:bg-ios-secondary-dark border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 px-4 py-2 rounded-ios font-bold text-xs shadow-sm hover:bg-slate-50 transition-all">
-            <Download size={18} className="text-emerald-500" /> Excel
+          <button onClick={handleExportExcel} title="Export Excel" className="flex items-center justify-center gap-1.5 bg-ios-secondary-light dark:bg-ios-secondary-dark border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 px-3 md:px-4 py-2.5 md:py-2 rounded-ios font-bold text-xs shadow-sm hover:bg-slate-50 transition-all min-h-[40px]">
+            <Download size={16} className="text-emerald-500" /> <span className="hidden sm:inline">Excel</span>
           </button>
           {hasPermission('masuk', 'add') && (
-            <label className="flex items-center gap-2 bg-ios-secondary-light dark:bg-ios-secondary-dark border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 px-4 py-2 rounded-ios font-bold text-xs shadow-sm cursor-pointer hover:bg-slate-50 transition-all">
-              <Upload size={18} className="text-ios-blue-light" /> Import
+            <label title="Import Excel" className="flex items-center justify-center gap-1.5 bg-ios-secondary-light dark:bg-ios-secondary-dark border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 px-3 md:px-4 py-2.5 md:py-2 rounded-ios font-bold text-xs shadow-sm cursor-pointer hover:bg-slate-50 transition-all min-h-[40px]">
+              <Upload size={16} className="text-ios-blue-light" /> <span className="hidden sm:inline">Import</span>
               <input type="file" className="hidden" accept=".xlsx,.xls,.csv" onChange={handleImport} />
             </label>
           )}
@@ -260,22 +260,27 @@ const BarangMasuk: React.FC = () => {
       </div>
 
       <div className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl rounded-ios-lg border border-white/80 dark:border-white/10 overflow-hidden shadow-sm theme-transition w-full">
-        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 dark:border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-ios border border-emerald-500/20">
-              <TrendingUp size={20} />
+        <div className="px-3.5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 dark:border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-center justify-between sm:justify-start gap-3">
+            <div className="flex items-center gap-3">
+              <div className="p-2 sm:p-2.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-ios border border-emerald-500/20">
+                <TrendingUp size={18} />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Grand Total Nilai</p>
+                <p className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100">Rp {grandTotal.toLocaleString('id-ID')}</p>
+              </div>
             </div>
-            <div>
-              <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Grand Total Nilai</p>
-              <p className="text-xl font-black text-slate-900 dark:text-slate-100">Rp {grandTotal.toLocaleString('id-ID')}</p>
-            </div>
+            <span className="sm:hidden text-[11px] font-bold text-slate-500 bg-slate-100 dark:bg-white/5 px-2.5 py-1 rounded-full">
+              {filteredInbound.length} item
+            </span>
           </div>
           <div className="relative group flex-1 max-w-md w-full">
              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 group-focus-within:text-ios-blue-light transition-colors" size={18} />
              <input 
               type="text" 
               placeholder="Cari transaksi berdasarkan nama atau kode..." 
-              className="w-full pl-12 pr-6 py-2.5 bg-slate-100/80 dark:bg-white/5 border-none rounded-full outline-none text-sm font-medium transition-all dark:text-slate-200"
+              className="w-full pl-11 pr-4 py-2.5 bg-slate-100/80 dark:bg-white/5 border-none rounded-full outline-none text-sm font-medium transition-all dark:text-slate-200"
               value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} 
             />
           </div>
