@@ -1330,34 +1330,55 @@ const App: React.FC = () => {
     }
   };
 
-  const updateCloud = async (col: string, data: any[], deleted?: any) => {
+  const stripUndefined = (obj: any): any => {
+    if (Array.isArray(obj)) return obj.map(stripUndefined);
+    if (obj && typeof obj === 'object') {
+      const cleaned: any = {};
+      for (const [k, v] of Object.entries(obj)) {
+        if (v !== undefined) cleaned[k] = stripUndefined(v);
+      }
+      return cleaned;
+    }
+    return obj;
+  };
+
+  const updateCloud = async (col: string, data: any[], deletedItems?: any[], prevData?: any[]) => {
     const canSync = isCloudConnected && !isRemoteChange.current && (user || col === 'outbound');
     if (canSync) {
       try {
-        if (deleted && user) {
-          await deleteDoc(doc(db, col, deleted.id));
+        if (deletedItems && deletedItems.length > 0 && user) {
+          for (const del of deletedItems) {
+            if (del?.id) {
+              await deleteDoc(doc(db, col, del.id));
+            }
+          }
         }
+        const prevMap = new Map((prevData || []).map(item => [item.id, item]));
         if (!user && col === 'outbound') {
-          // Hanya tulis transaksi baru yang belum tersimpan di Firestore
-          const existingIds = new Set(outboundRef.current.map(o => o.id));
-          const newItems = data.filter(it => !existingIds.has(it.id));
+          const newItems = data.filter(it => !prevMap.has(it.id));
           for (const it of newItems) {
-            await setDoc(doc(db, col, it.id), it);
+            await setDoc(doc(db, col, it.id), stripUndefined(it));
           }
         } else if (user) {
-          for (const it of data) {
-            await setDoc(doc(db, col, it.id), it);
+          const changedItems = prevData
+            ? data.filter(it => !prevMap.has(it.id) || prevMap.get(it.id) !== it)
+            : data;
+          for (const it of changedItems) {
+            await setDoc(doc(db, col, it.id), stripUndefined(it));
           }
         }
-      } catch (err) {
-        handleFirestoreError(err, OperationType.WRITE, `${col}`);
+      } catch (err: any) {
+        console.error(`Firestore sync error (${col}):`, err);
+        setSyncError(err?.message || `Gagal sinkronisasi ke ${col}`);
       }
     }
   };
 
   const setProducts = (newData: any) => {
-    const val = typeof newData === 'function' ? newData(products) : newData;
-    const deleted = products.find(p => !val.some((v:any) => v.id === p.id));
+    const prev = productsRef.current;
+    const val = typeof newData === 'function' ? newData(prev) : newData;
+    const deleted = prev.filter(p => !val.some((v: any) => v.id === p.id));
+    productsRef.current = val;
     setProductsState(val);
     try {
       localStorage.setItem('inv_products', JSON.stringify(val));
@@ -1365,12 +1386,14 @@ const App: React.FC = () => {
       console.warn('localStorage quota exceeded for products', e);
     }
     saveStateToIDB('inv_products', val).catch(err => console.error(err));
-    updateCloud('products', val, deleted);
+    updateCloud('products', val, deleted, prev);
   };
 
   const setInbound = (newData: any) => {
-    const val = typeof newData === 'function' ? newData(inbound) : newData;
-    const deleted = inbound.find(i => !val.some((v:any) => v.id === i.id));
+    const prev = inboundRef.current;
+    const val = typeof newData === 'function' ? newData(prev) : newData;
+    const deleted = prev.filter(i => !val.some((v: any) => v.id === i.id));
+    inboundRef.current = val;
     setInboundState(val);
     try {
       localStorage.setItem('inv_inbound', JSON.stringify(val));
@@ -1378,12 +1401,14 @@ const App: React.FC = () => {
       console.warn('localStorage quota exceeded for inbound', e);
     }
     saveStateToIDB('inv_inbound', val).catch(err => console.error(err));
-    updateCloud('inbound', val, deleted);
+    updateCloud('inbound', val, deleted, prev);
   };
 
   const setOutbound = (newData: any) => {
-    const val = typeof newData === 'function' ? newData(outbound) : newData;
-    const deleted = outbound.find(o => !val.some((v:any) => v.id === o.id));
+    const prev = outboundRef.current;
+    const val = typeof newData === 'function' ? newData(prev) : newData;
+    const deleted = prev.filter(o => !val.some((v: any) => v.id === o.id));
+    outboundRef.current = val;
     setOutboundState(val);
     try {
       localStorage.setItem('inv_outbound', JSON.stringify(val));
@@ -1391,12 +1416,14 @@ const App: React.FC = () => {
       console.warn('localStorage quota exceeded for outbound', e);
     }
     saveStateToIDB('inv_outbound', val).catch(err => console.error(err));
-    updateCloud('outbound', val, deleted);
+    updateCloud('outbound', val, deleted, prev);
   };
 
   const setDocuments = (newData: any) => {
-    const val = typeof newData === 'function' ? newData(documents) : newData;
-    const deleted = documents.find(d => !val.some((v:any) => v.id === d.id));
+    const prev = documentsRef.current;
+    const val = typeof newData === 'function' ? newData(prev) : newData;
+    const deleted = prev.filter(d => !val.some((v: any) => v.id === d.id));
+    documentsRef.current = val;
     setDocumentsState(val);
     try {
       localStorage.setItem('inv_documents', JSON.stringify(val));
@@ -1404,12 +1431,14 @@ const App: React.FC = () => {
       console.warn('localStorage quota exceeded for documents', e);
     }
     saveStateToIDB('inv_documents', val).catch(err => console.error(err));
-    updateCloud('documents', val, deleted);
+    updateCloud('documents', val, deleted, prev);
   };
 
   const setDisasterReports = (newData: any) => {
-    const val = typeof newData === 'function' ? newData(disasterReports) : newData;
-    const deleted = disasterReports.find(d => !val.some((v: any) => v.id === d.id));
+    const prev = disasterReportsRef.current;
+    const val = typeof newData === 'function' ? newData(prev) : newData;
+    const deleted = prev.filter(d => !val.some((v: any) => v.id === d.id));
+    disasterReportsRef.current = val;
     setDisasterReportsState(val);
     try {
       localStorage.setItem('inv_disaster_reports', JSON.stringify(val));
@@ -1417,7 +1446,7 @@ const App: React.FC = () => {
       console.warn('localStorage quota exceeded for disasterReports', e);
     }
     saveStateToIDB('inv_disaster_reports', val).catch(err => console.error(err));
-    updateCloud('disaster_reports', val, deleted);
+    updateCloud('disaster_reports', val, deleted, prev);
   };
 
   const calculateStock = (productId: string) => {

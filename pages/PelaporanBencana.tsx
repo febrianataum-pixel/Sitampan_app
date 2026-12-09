@@ -51,6 +51,7 @@ import {
   getDesaByKecamatan,
   matchDesaInKecamatan
 } from '../utils/wilayahBlora';
+import { compressImagesForUpload } from '../utils/imageUpload';
 
 const PRESET_JENIS_BENCANA = [
   'Banjir',
@@ -122,6 +123,7 @@ const PelaporanBencana: React.FC = () => {
   const [selectedOutboundIds, setSelectedOutboundIds] = useState<string[]>([]);
   const [dokumentasi, setDokumentasi] = useState<string[]>([]);
   const [isProcessingDoc, setIsProcessingDoc] = useState(false);
+  const [docUploadError, setDocUploadError] = useState<string | null>(null);
 
   const namaKorbanJoined = useMemo(() => {
     const names = dampakBencana.map(d => d.namaKorban.trim()).filter(Boolean);
@@ -1239,61 +1241,72 @@ const PelaporanBencana: React.FC = () => {
                 </p>
               </div>
             </div>
-            <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-ios bg-blue-50 dark:bg-blue-900/25 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/40 font-bold text-xs cursor-pointer hover:bg-blue-100 transition-all shrink-0">
-              {isProcessingDoc ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-              <span>{isProcessingDoc ? 'Memproses...' : 'Tambah Foto Dokumentasi'}</span>
-              <input
-                type="file"
-                multiple
-                accept="image/*"
-                className="hidden"
-                disabled={isProcessingDoc}
-                onChange={async (e) => {
-                  const files = e.target.files;
-                  if (!files || files.length === 0) return;
-                  setIsProcessingDoc(true);
-                  try {
-                    const compressImg = (file: File) =>
-                      new Promise<string>((resolve, reject) => {
-                        const reader = new FileReader();
-                        reader.readAsDataURL(file);
-                        reader.onload = ev => {
-                          const img = new Image();
-                          img.src = ev.target?.result as string;
-                          img.onload = () => {
-                            const canvas = document.createElement('canvas');
-                            const MAX_W = 800;
-                            let w = img.width;
-                            let h = img.height;
-                            if (w > MAX_W) {
-                              h *= MAX_W / w;
-                              w = MAX_W;
-                            }
-                            canvas.width = w;
-                            canvas.height = h;
-                            const ctx = canvas.getContext('2d');
-                            ctx?.drawImage(img, 0, 0, w, h);
-                            resolve(canvas.toDataURL('image/jpeg', 0.6));
-                          };
-                          img.onerror = reject;
-                        };
-                        reader.onerror = reject;
-                      });
-                    const uploaded: string[] = [];
-                    for (let i = 0; i < files.length; i++) {
-                      uploaded.push(await compressImg(files[i]));
+            <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
+              <label className="relative overflow-hidden flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-ios bg-blue-600 text-white font-bold text-xs cursor-pointer hover:bg-blue-700 transition-all shadow-xs min-h-[40px]">
+                {isProcessingDoc ? <Loader2 size={14} className="animate-spin" /> : <Camera size={14} />}
+                <span>{isProcessingDoc ? 'Memproses...' : 'Pilih / Ambil Foto'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  disabled={isProcessingDoc}
+                  onChange={async (e) => {
+                    const files = e.target.files;
+                    if (!files || files.length === 0) {
+                      e.target.value = '';
+                      return;
                     }
-                    setDokumentasi(prev => [...prev, ...uploaded]);
-                  } catch {
-                    alert('Gagal memproses foto dokumentasi.');
-                  } finally {
-                    setIsProcessingDoc(false);
-                    e.target.value = '';
-                  }
-                }}
-              />
-            </label>
+                    setIsProcessingDoc(true);
+                    setDocUploadError(null);
+                    try {
+                      const uploaded = await compressImagesForUpload(files);
+                      setDokumentasi(prev => [...prev, ...uploaded]);
+                    } catch (err: any) {
+                      setDocUploadError(err?.message || 'Gagal memproses foto dokumentasi.');
+                    } finally {
+                      setIsProcessingDoc(false);
+                      e.target.value = '';
+                    }
+                  }}
+                />
+              </label>
+              <label className="relative overflow-hidden hidden sm:inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-ios bg-blue-50 dark:bg-blue-900/25 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/40 font-bold text-xs cursor-pointer hover:bg-blue-100 transition-all min-h-[40px]">
+                <Upload size={14} />
+                <span>Multi Foto</span>
+                <input
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  disabled={isProcessingDoc}
+                  onChange={async (e) => {
+                    const files = e.target.files;
+                    if (!files || files.length === 0) {
+                      e.target.value = '';
+                      return;
+                    }
+                    setIsProcessingDoc(true);
+                    setDocUploadError(null);
+                    try {
+                      const uploaded = await compressImagesForUpload(files);
+                      setDokumentasi(prev => [...prev, ...uploaded]);
+                    } catch (err: any) {
+                      setDocUploadError(err?.message || 'Gagal memproses foto dokumentasi.');
+                    } finally {
+                      setIsProcessingDoc(false);
+                      e.target.value = '';
+                    }
+                  }}
+                />
+              </label>
+            </div>
           </div>
+
+          {docUploadError && (
+            <div className="p-3 rounded-ios bg-rose-50 dark:bg-rose-900/25 border border-rose-200 dark:border-rose-800/40 text-rose-700 dark:text-rose-300 text-xs font-bold">
+              {docUploadError}
+            </div>
+          )}
 
           {(() => {
             const pulledPhotos = linkedOutboundTxs.flatMap(tx =>

@@ -30,6 +30,7 @@ import {
 import { OutboundTransaction, OutboundItem, formatIndoDate, Product, InboundEntry } from '../types';
 import { collection, getDocs, doc, setDoc } from 'firebase/firestore';
 import { db } from '../App';
+import { compressImagesForUpload } from '../utils/imageUpload';
 
 export const ScanAmbilBarang: React.FC = () => {
   const navigate = useNavigate();
@@ -149,53 +150,24 @@ export const ScanAmbilBarang: React.FC = () => {
     }
   ];
 
-  // Helper image compression
-  const compressImage = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = (event) => {
-        const img = new Image();
-        img.src = event.target?.result as string;
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 900;
-          let width = img.width;
-          let height = img.height;
-          if (width > MAX_WIDTH) {
-            height *= MAX_WIDTH / width;
-            width = MAX_WIDTH;
-          }
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx?.drawImage(img, 0, 0, width, height);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
-          resolve(dataUrl);
-        };
-        img.onerror = reject;
-      };
-      reader.onerror = reject;
-    });
-  };
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   const handlePhotoCapture = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files && files.length > 0) {
       setIsProcessingPhotos(true);
+      setPhotoError(null);
       try {
-        const compressedList: string[] = [];
-        for (let i = 0; i < files.length; i++) {
-          const compressed = await compressImage(files[i]);
-          compressedList.push(compressed);
-        }
+        const compressedList = await compressImagesForUpload(files);
         setImages(prev => [...prev, ...compressedList]);
-      } catch (err) {
-        alert('Gagal memproses foto dokumentasi.');
+      } catch (err: any) {
+        setPhotoError(err?.message || 'Gagal memproses foto dokumentasi.');
       } finally {
         setIsProcessingPhotos(false);
         e.target.value = '';
       }
+    } else {
+      e.target.value = '';
     }
   };
 
@@ -906,19 +878,38 @@ export const ScanAmbilBarang: React.FC = () => {
 
             {/* Photo Capture & Upload Button */}
             <div className="space-y-3">
-              <label className="flex items-center justify-center gap-2 w-full py-4 bg-slate-50 hover:bg-slate-100 dark:bg-white/5 dark:hover:bg-white/10 border-2 border-dashed border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-300 rounded-2xl font-bold text-xs cursor-pointer transition-all active:scale-[0.99]">
-                <Camera size={18} className="text-indigo-600 dark:text-indigo-400" />
-                <span>{isProcessingPhotos ? 'Sedang Memproses Foto...' : 'Ambil Foto Dokumentasi (Opsional - Kamera / Galeri)'}</span>
-                <input
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  capture="environment"
-                  className="hidden"
-                  onChange={handlePhotoCapture}
-                  disabled={isProcessingPhotos}
-                />
-              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label className="relative overflow-hidden flex items-center justify-center gap-2 w-full py-4 px-4 bg-slate-50 hover:bg-slate-100 dark:bg-white/5 dark:hover:bg-white/10 border-2 border-dashed border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-300 rounded-2xl font-bold text-xs cursor-pointer transition-all active:scale-[0.99]">
+                  <Camera size={18} className="text-indigo-600 dark:text-indigo-400" />
+                  <span>{isProcessingPhotos ? 'Sedang Memproses Foto...' : 'Pilih / Ambil Foto (Kamera / Galeri)'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                    onChange={handlePhotoCapture}
+                    disabled={isProcessingPhotos}
+                  />
+                </label>
+
+                <label className="relative overflow-hidden hidden sm:flex items-center justify-center gap-2 w-full py-4 px-4 bg-slate-50 hover:bg-slate-100 dark:bg-white/5 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 rounded-2xl font-bold text-xs cursor-pointer transition-all active:scale-[0.99]">
+                  <Plus size={16} className="text-indigo-600 dark:text-indigo-400" />
+                  <span>Pilih Banyak Foto Sekaligus</span>
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*"
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                    onChange={handlePhotoCapture}
+                    disabled={isProcessingPhotos}
+                  />
+                </label>
+              </div>
+
+              {photoError && (
+                <div className="p-3 bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800/40 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-bold">
+                  {photoError}
+                </div>
+              )}
 
               {isProcessingPhotos && (
                 <div className="p-3 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-xl text-xs flex items-center justify-center gap-2">

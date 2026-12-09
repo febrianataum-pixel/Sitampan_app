@@ -32,6 +32,7 @@ import {
 import { OutboundTransaction, OutboundItem, formatIndoDate, Product, MONTHS } from '../types';
 import { generateReportPDF } from '../services/pdfService';
 import { QrPintuGudangModal } from '../components/QrPintuGudangModal';
+import { compressImagesForUpload } from '../utils/imageUpload';
 
 type SortKey = 'tanggal' | 'penerima' | 'alamat';
 
@@ -40,6 +41,7 @@ const BarangKeluar: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [uploadFeedback, setUploadFeedback] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
   const [editingTx, setEditingTx] = useState<OutboundTransaction | null>(null);
   const [viewingTx, setViewingTx] = useState<OutboundTransaction | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -121,35 +123,6 @@ const BarangKeluar: React.FC = () => {
     { id: crypto.randomUUID(), productId: '', jumlah: 1 }
   ]);
 
-  const compressImage = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = (event) => {
-        const img = new Image();
-        img.src = event.target?.result as string;
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 800;
-          let width = img.width;
-          let height = img.height;
-          if (width > MAX_WIDTH) {
-            height *= MAX_WIDTH / width;
-            width = MAX_WIDTH;
-          }
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx?.drawImage(img, 0, 0, width, height);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.6);
-          resolve(dataUrl);
-        };
-        img.onerror = reject;
-      };
-      reader.onerror = reject;
-    });
-  };
-
   const handleOpenModal = (tx?: OutboundTransaction, duplicate = false) => {
     const today = new Date().toISOString().split('T')[0];
     const defaultDate = selectedYear && !today.startsWith(selectedYear) ? `${selectedYear}-${today.slice(5)}` : today;
@@ -186,29 +159,42 @@ const BarangKeluar: React.FC = () => {
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (files && uploadingTxId) {
-      setIsProcessing(true);
-      try {
-        const compressedImages: string[] = [];
-        for (let i = 0; i < files.length; i++) {
-          const compressed = await compressImage(files[i]);
-          compressedImages.push(compressed);
-        }
-        await setOutbound((prev: OutboundTransaction[]) => {
-          return prev.map(tx => 
-            tx.id === uploadingTxId 
-              ? { ...tx, images: [...(tx.images || []), ...compressedImages] } 
-              : tx
-          );
-        });
-        setIsUploadModalOpen(false);
-        setUploadingTxId(null);
-        alert('Dokumentasi berhasil diunggah!');
-      } catch (error) {
-        alert('Gagal mengunggah foto.');
-      } finally {
-        setIsProcessing(false);
+    if (!files || files.length === 0 || !uploadingTxId) {
+      e.target.value = '';
+      return;
+    }
+    setIsProcessing(true);
+    setUploadFeedback(null);
+    try {
+      const compressedImages = await compressImagesForUpload(files);
+      if (compressedImages.length === 0) {
+        setUploadFeedback({ type: 'error', msg: 'Tidak ada foto yang terbaca dari perangkat.' });
+        return;
       }
+      setOutbound((prev: OutboundTransaction[]) =>
+        prev.map(tx =>
+          tx.id === uploadingTxId
+            ? { ...tx, images: [...(tx.images || []), ...compressedImages] }
+            : tx
+        )
+      );
+      if (viewingTx && viewingTx.id === uploadingTxId) {
+        setViewingTx(prev =>
+          prev ? { ...prev, images: [...(prev.images || []), ...compressedImages] } : prev
+        );
+      }
+      setUploadFeedback({
+        type: 'success',
+        msg: `${compressedImages.length} foto dokumentasi berhasil disimpan.`
+      });
+    } catch (error: any) {
+      setUploadFeedback({
+        type: 'error',
+        msg: error?.message || 'Gagal memproses foto dokumentasi.'
+      });
+    } finally {
+      setIsProcessing(false);
+      e.target.value = '';
     }
   };
 
@@ -254,12 +240,9 @@ const BarangKeluar: React.FC = () => {
     const files = e.target.files;
     if (files && files.length > 0 && viewingTx) {
       setIsProcessing(true);
+      setUploadFeedback(null);
       try {
-        const compressedImages: string[] = [];
-        for (let i = 0; i < files.length; i++) {
-          const compressed = await compressImage(files[i]);
-          compressedImages.push(compressed);
-        }
+        const compressedImages = await compressImagesForUpload(files);
         const updatedImages = [...(viewingTx.images || []), ...compressedImages];
         const updatedTx: OutboundTransaction = {
           ...viewingTx,
@@ -269,12 +252,21 @@ const BarangKeluar: React.FC = () => {
           prev.map(tx => (tx.id === viewingTx.id ? updatedTx : tx))
         );
         setViewingTx(updatedTx);
-      } catch (error) {
-        alert('Gagal mengunggah foto.');
+        setUploadFeedback({
+          type: 'success',
+          msg: `${compressedImages.length} foto berhasil ditambahkan.`
+        });
+      } catch (error: any) {
+        setUploadFeedback({
+          type: 'error',
+          msg: error?.message || 'Gagal mengunggah foto.'
+        });
       } finally {
         setIsProcessing(false);
         e.target.value = '';
       }
+    } else {
+      e.target.value = '';
     }
   };
 
@@ -673,6 +665,7 @@ const BarangKeluar: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
+                      setUploadFeedback(null);
                       if (hasPermission('keluar', 'edit')) {
                         setUploadingTxId(o.id);
                         setIsUploadModalOpen(true);
@@ -696,7 +689,7 @@ const BarangKeluar: React.FC = () => {
                   {hasPermission('keluar', 'edit') && (
                     <button
                       type="button"
-                      onClick={() => { setUploadingTxId(o.id); setIsUploadModalOpen(true); }}
+                      onClick={() => { setUploadFeedback(null); setUploadingTxId(o.id); setIsUploadModalOpen(true); }}
                       className="min-h-[38px] min-w-[38px] p-2 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
                       title="Upload Foto"
                     >
@@ -852,6 +845,7 @@ const BarangKeluar: React.FC = () => {
                       ) : (
                         <div 
                           onClick={() => {
+                            setUploadFeedback(null);
                             if (hasPermission('keluar', 'edit')) {
                               setUploadingTxId(o.id);
                               setIsUploadModalOpen(true);
@@ -870,7 +864,7 @@ const BarangKeluar: React.FC = () => {
                     <td className="px-4 sm:px-6 py-4">
                       <div className="flex justify-center gap-1">
                         {hasPermission('keluar', 'edit') && (
-                          <button onClick={() => { setUploadingTxId(o.id); setIsUploadModalOpen(true); }} className="p-2 text-slate-400 dark:text-slate-600 hover:text-ios-blue-light dark:hover:text-ios-blue-dark hover:bg-ios-blue-light/10 dark:hover:bg-ios-blue-dark/10 rounded-ios transition-all" title="Upload Foto Dokumentasi"><Camera size={16}/></button>
+                          <button onClick={() => { setUploadFeedback(null); setUploadingTxId(o.id); setIsUploadModalOpen(true); }} className="p-2 text-slate-400 dark:text-slate-600 hover:text-ios-blue-light dark:hover:text-ios-blue-dark hover:bg-ios-blue-light/10 dark:hover:bg-ios-blue-dark/10 rounded-ios transition-all" title="Upload Foto Dokumentasi"><Camera size={16}/></button>
                         )}
                         <button onClick={() => setViewingTx(o)} className="p-2 text-slate-400 dark:text-slate-600 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-ios transition-all" title="Lihat Rincian & Dokumentasi (View)"><Eye size={16}/></button>
                         {hasPermission('keluar', 'add') && (
@@ -917,38 +911,103 @@ const BarangKeluar: React.FC = () => {
         </div>
       </div>
 
-      {isUploadModalOpen && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[110] p-4">
-          <div className="bg-ios-bg-light dark:bg-ios-bg-dark rounded-ios-lg w-full max-w-md shadow-2xl animate-in zoom-in duration-300 border dark:border-white/5">
-            <div className="p-6 border-b dark:border-white/5 flex justify-between items-center">
-              <h3 className="font-bold text-slate-900 dark:text-slate-100 tracking-tight">Foto Penyaluran (Dokumentasi)</h3>
-              <button onClick={() => setIsUploadModalOpen(false)} disabled={isProcessing} className="text-slate-400"><X size={20}/></button>
-            </div>
-            <div className="p-8 text-center space-y-6">
-              <div className="w-20 h-20 bg-ios-blue-light/10 dark:bg-ios-blue-dark/10 text-ios-blue-light dark:text-ios-blue-dark rounded-ios flex items-center justify-center mx-auto shadow-inner relative">
-                {isProcessing ? <Loader2 size={40} className="animate-spin" /> : <Camera size={40}/>}
+      {isUploadModalOpen && (() => {
+        const currentUploadingTx = outbound.find(tx => tx.id === uploadingTxId);
+        const existingPhotos = currentUploadingTx?.images || [];
+        return (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[110] p-4">
+            <div className="bg-ios-bg-light dark:bg-ios-bg-dark rounded-ios-lg w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl animate-in zoom-in duration-300 border dark:border-white/10 overflow-hidden">
+              <div className="p-4 sm:p-5 border-b dark:border-white/10 flex justify-between items-center shrink-0">
+                <div className="min-w-0">
+                  <h3 className="font-bold text-slate-900 dark:text-slate-100 tracking-tight truncate">Foto Penyaluran (Dokumentasi)</h3>
+                  {currentUploadingTx && (
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{currentUploadingTx.penerima}</p>
+                  )}
+                </div>
+                <button onClick={() => { setIsUploadModalOpen(false); setUploadFeedback(null); }} disabled={isProcessing} className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-white/10 text-slate-400"><X size={20}/></button>
               </div>
-              <div>
-                <p className="font-bold text-slate-800 dark:text-slate-200">{isProcessing ? 'Sedang Memproses...' : 'Upload Foto Penyaluran'}</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Unggah bukti foto penyaluran penyerahan logistik.</p>
+              <div className="p-5 sm:p-6 text-center space-y-4 overflow-y-auto scrollbar-hide">
+                <div className="w-16 h-16 bg-ios-blue-light/10 dark:bg-ios-blue-dark/10 text-ios-blue-light dark:text-ios-blue-dark rounded-2xl flex items-center justify-center mx-auto shadow-inner">
+                  {isProcessing ? <Loader2 size={32} className="animate-spin" /> : <Camera size={32}/>}
+                </div>
+                <div>
+                  <p className="font-bold text-sm text-slate-800 dark:text-slate-200">{isProcessing ? 'Sedang Mengompresi Foto...' : 'Upload Foto Penyaluran'}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Pilih foto dari kamera atau galeri HP Anda.</p>
+                </div>
+
+                {uploadFeedback && (
+                  <div className={`p-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 ${
+                    uploadFeedback.type === 'success'
+                      ? 'bg-emerald-50 dark:bg-emerald-900/25 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40'
+                      : 'bg-rose-50 dark:bg-rose-900/25 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/40'
+                  }`}>
+                    {uploadFeedback.type === 'success' ? <CheckCircle2 size={15} className="shrink-0" /> : <AlertCircle size={15} className="shrink-0" />}
+                    <span>{uploadFeedback.msg}</span>
+                  </div>
+                )}
+
+                {!isProcessing && (
+                  <div className="space-y-2.5">
+                    <label className="relative overflow-hidden flex items-center justify-center gap-2 w-full bg-ios-blue-light dark:bg-ios-blue-dark text-white py-3.5 px-4 rounded-ios font-bold text-xs cursor-pointer hover:opacity-90 active:scale-[0.98] transition-all shadow-sm min-h-[46px]">
+                      <Camera size={16} />
+                      <span>PILIH / AMBIL FOTO</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                        onChange={handleFileUpload}
+                      />
+                    </label>
+                    <label className="relative overflow-hidden flex items-center justify-center gap-2 w-full bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 py-2.5 px-4 rounded-ios font-bold text-xs cursor-pointer hover:bg-slate-200 dark:hover:bg-white/15 active:scale-[0.98] transition-all min-h-[40px]">
+                      <Upload size={15} />
+                      <span>Pilih Banyak Foto Sekaligus</span>
+                      <input
+                        type="file"
+                        multiple
+                        accept="image/*"
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                        onChange={handleFileUpload}
+                      />
+                    </label>
+                  </div>
+                )}
+
+                {existingPhotos.length > 0 && (
+                  <div className="pt-2 border-t border-slate-100 dark:border-white/10 text-left space-y-2">
+                    <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                      Foto Tersimpan ({existingPhotos.length})
+                    </p>
+                    <div className="grid grid-cols-4 gap-2">
+                      {existingPhotos.map((img, idx) => (
+                        <div key={idx} className="aspect-square rounded-xl overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5">
+                          <img src={img} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-              {!isProcessing && (
-                <label className="block w-full bg-ios-blue-light dark:bg-ios-blue-dark text-white py-3 rounded-ios font-bold text-sm cursor-pointer hover:opacity-90 active:scale-95 transition-all shadow-sm">
-                  PILIH FOTO PENYALURAN
-                  <input type="file" multiple accept="image/*" className="hidden" onChange={handleFileUpload} />
-                </label>
-              )}
+              <div className="p-4 border-t dark:border-white/10 bg-slate-50/70 dark:bg-white/5 flex justify-end shrink-0">
+                <button
+                  type="button"
+                  onClick={() => { setIsUploadModalOpen(false); setUploadFeedback(null); }}
+                  disabled={isProcessing}
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-ios bg-slate-900 dark:bg-blue-600 text-white font-bold text-xs cursor-pointer"
+                >
+                  Selesai
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {viewingTx && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
           <div className="bg-ios-bg-light dark:bg-ios-bg-dark rounded-ios-lg w-full max-w-4xl max-h-[90vh] shadow-2xl overflow-hidden animate-in zoom-in duration-300 flex flex-col border dark:border-white/5">
             <div className="p-6 border-b dark:border-white/5 flex items-center justify-between shrink-0">
               <h3 className="text-lg font-bold tracking-tight dark:text-slate-100">Rincian & Dokumentasi</h3>
-              <button onClick={() => { setViewingTx(null); setPreviewImage(null); }} className="p-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-full text-slate-400"><X size={20}/></button>
+              <button onClick={() => { setViewingTx(null); setPreviewImage(null); setUploadFeedback(null); }} className="p-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-full text-slate-400"><X size={20}/></button>
             </div>
             <div className="p-6 space-y-6 overflow-y-auto scrollbar-hide flex-1">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -971,7 +1030,7 @@ const BarangKeluar: React.FC = () => {
                   <h4 className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide flex items-center gap-2">
                     <ImageIcon size={14}/> Foto Penyaluran (Dokumentasi) {viewingTx.images && viewingTx.images.length > 0 ? `(${viewingTx.images.length})` : ''}
                   </h4>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {canModifyPhotos && viewingTx.images && viewingTx.images.length > 0 && (
                       <button
                         type="button"
@@ -984,21 +1043,45 @@ const BarangKeluar: React.FC = () => {
                       </button>
                     )}
                     {canModifyPhotos && (
-                      <label className="text-[11px] font-bold text-ios-blue-light dark:text-ios-blue-dark hover:opacity-90 bg-ios-blue-light/10 dark:bg-ios-blue-dark/10 px-2.5 py-1.5 rounded-ios transition-all flex items-center gap-1.5 cursor-pointer">
-                        <Plus size={12} />
-                        <span>Tambah Foto Penyaluran</span>
-                        <input
-                          type="file"
-                          multiple
-                          accept="image/*"
-                          className="hidden"
-                          onChange={handleUploadFromView}
-                          disabled={isProcessing}
-                        />
-                      </label>
+                      <>
+                        <label className="relative overflow-hidden text-[11px] font-bold text-ios-blue-light dark:text-ios-blue-dark hover:opacity-90 bg-ios-blue-light/10 dark:bg-ios-blue-dark/10 px-2.5 py-1.5 rounded-ios transition-all flex items-center gap-1.5 cursor-pointer">
+                          <Plus size={12} />
+                          <span>Tambah Foto</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                            onChange={handleUploadFromView}
+                            disabled={isProcessing}
+                          />
+                        </label>
+                        <label className="relative overflow-hidden text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:opacity-90 bg-slate-100 dark:bg-white/10 px-2.5 py-1.5 rounded-ios transition-all hidden sm:flex items-center gap-1.5 cursor-pointer">
+                          <Upload size={12} />
+                          <span>Multi Foto</span>
+                          <input
+                            type="file"
+                            multiple
+                            accept="image/*"
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                            onChange={handleUploadFromView}
+                            disabled={isProcessing}
+                          />
+                        </label>
+                      </>
                     )}
                   </div>
                 </div>
+
+                {uploadFeedback && (
+                  <div className={`p-3 rounded-ios text-xs font-bold flex items-center gap-2 ${
+                    uploadFeedback.type === 'success'
+                      ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-300'
+                  }`}>
+                    {uploadFeedback.type === 'success' ? <CheckCircle2 size={15} /> : <AlertCircle size={15} />}
+                    <span>{uploadFeedback.msg}</span>
+                  </div>
+                )}
 
                 {isProcessing && (
                   <div className="p-3 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-ios text-xs flex items-center gap-2">
@@ -1053,18 +1136,31 @@ const BarangKeluar: React.FC = () => {
                     <Camera size={32} className="opacity-30 mb-1"/>
                     <p>Belum ada foto penyaluran untuk transaksi ini.</p>
                     {canModifyPhotos && (
-                      <label className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 bg-ios-blue-light dark:bg-ios-blue-dark text-white rounded-ios font-bold text-xs cursor-pointer hover:opacity-90 transition-all not-italic">
-                        <Upload size={13} />
-                        Unggah Foto Penyaluran
-                        <input
-                          type="file"
-                          multiple
-                          accept="image/*"
-                          className="hidden"
-                          onChange={handleUploadFromView}
-                          disabled={isProcessing}
-                        />
-                      </label>
+                      <div className="flex flex-wrap items-center justify-center gap-2 mt-2 not-italic">
+                        <label className="relative overflow-hidden inline-flex items-center gap-1.5 px-3.5 py-2 bg-ios-blue-light dark:bg-ios-blue-dark text-white rounded-ios font-bold text-xs cursor-pointer hover:opacity-90 transition-all">
+                          <Upload size={13} />
+                          <span>Pilih / Ambil Foto</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                            onChange={handleUploadFromView}
+                            disabled={isProcessing}
+                          />
+                        </label>
+                        <label className="relative overflow-hidden hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-200 rounded-ios font-bold text-xs cursor-pointer hover:opacity-90 transition-all">
+                          <Plus size={13} />
+                          <span>Multi Foto</span>
+                          <input
+                            type="file"
+                            multiple
+                            accept="image/*"
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                            onChange={handleUploadFromView}
+                            disabled={isProcessing}
+                          />
+                        </label>
+                      </div>
                     )}
                   </div>
                 )}
